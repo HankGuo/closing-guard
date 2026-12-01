@@ -44,3 +44,10 @@ def test_flame_check_plain_wall():
     image = np.full((300, 300, 3), 140, dtype=np.uint8)
     result = cv.flame_check(jpg(image))
     assert result["suspected"] is False
+
+
+def test_dark_flame_check_catches_night_hotspot():
+    image = np.full((320, 320, 3), 12, dtype=np.uint8)
+    cv2.circle(image, (160, 160), 14, (252, 252, 252), -1)
+    result = cv.dark_flame_check(jpg(image))
+    assert result["suspected"] is True

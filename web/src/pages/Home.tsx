@@ -65,9 +65,9 @@ export default function Home() {
             <button className="btn btn-ghost" onClick={() => navigate("/about")}>了解它怎么工作</button>
           </div>
           <div className="stats">
-            <div className="stat"><b>0</b><span>新增硬件</span></div>
-            <div className="stat"><b>100%</b><span>本地推理</span></div>
-            <div className="stat"><b>4 项</b><span>可核验检查点</span></div>
+            <div className="stat"><b>0 元</b><span>存量旧手机利旧</span></div>
+            <div className="stat"><b>双模</b><span>手机纯端侧 / 店内 Hub</span></div>
+            <div className="stat"><b>5 项</b><span>水电气门 + 抄表全闭环</span></div>
           </div>
         </div>
         <div className="hero-visual" aria-hidden>

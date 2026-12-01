@@ -51,4 +51,4 @@ JEV_REVIEW_SCORE = float(os.getenv("CG_JEV_REVIEW_SCORE", "0.20"))
 ANCHOR_ANGLE_TOLERANCE = float(os.getenv("CG_ANGLE_TOLERANCE", "12"))
 CV_MIN_CONFIDENCE = float(os.getenv("CG_CV_MIN_CONFIDENCE", "0.35"))
 
-VERSION = "0.1.3"
+VERSION = "0.2.0"

@@ -1,8 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ClosingGuard" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#07110f</item>
-        <item name="android:statusBarColor">#07110f</item>
-        <item name="android:navigationBarColor">#07110f</item>
+    <style name="Theme.ClosingGuard" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent_emerald</item>
+        <item name="colorSecondary">@color/accent_amber</item>
+        <item name="android:windowBackground">@color/bg_night</item>
+        <item name="android:statusBarColor">@color/bg_night</item>
+        <item name="android:navigationBarColor">@color/bg_night</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

@@ -1,38 +1,22 @@
 # Roadmap
 
-## v0.2 — close the model gaps
+## v0.2.0 — 已完成落地（双模架构 + 真机纯端侧推理 + 三关一闭补齐）
 
-- **Panel handle CV**: detect breaker handle positions (up/down) with a small
-  detector or template matching; use the 1B only for semantic confirmation.
-- **Jev threshold calibration**: collect 200+ real meter crops with ground
-  truth, calibrate the auto-accept threshold per meter type; the current 0.8
-  threshold is from the synthetic card, not a store.
-- **Multi-frame consensus**: capture 3 frames per checkpoint and require
-  agreement; detect the rolling meter digit.
-- **Better reference alignment**: let the operator draw a ROI; compare angles
-  relative to the pipe/handle, not the whole image.
+- [x] **真机纯端侧 C++ JNI 离线版（形态 A）**：集成 `OpenBMB/MiniCPM-V-Apps` (`llama.cpp-omni`) C++ JNI 引擎与运行时三档 ARM64 SIMD 动态派发（`v86` / `v82` `dotprod+fp16+KleidiAI` / `baseline`），无需电脑 Hub 即可在一部闲置旧手机上独立完成核验、签字与原生 A4 PDF + CSV 台账导出。
+- [x] **华为 P30 Pro 真机实测闭环**：在物理真机 `HUAWEI VOG-AL00`（麒麟 980 / 8GB RAM / HarmonyOS 4.0.0）跑通 `MiniCPM-V 4.7 1B` 与 `MiniCPM-OCR 1.0`，修复鸿蒙 HMDFS 外部存储 `mmap` 页锁阻塞，实测 `v82` 后端相比基线提速 **2.61×**（`pp128 = 103.51 tok/s`，`tg64 = 26.91 tok/s`）。
+- [x] **补齐完整「三关一闭」五道防线**：新增 `water_valve`（后厨给水总球阀 90° 关闭与地面渗水核验，防夜间水锤爆管泡店），并提供《餐饮全量三关一闭 (`restaurant_full_3guan1bi.yaml`)》与《茶饮/咖啡店闭店 (`cafe_tea_closing.yaml`)》多业态 YAML 模板。
+- [x] **饱和度加权球阀手柄角度 CV + 暗场余火检测**：升级传统视觉门禁，分离彩色球阀手柄（红/黄/蓝高饱和边缘）与水平金属管路干扰（开/关阀角度区分达 `90.0°`），并新增关灯后暗场局部余火热斑检测 `dark_flame_check`。
+- [x] **事件触发无人值守钩子（形态 B）**：落地 `POST /api/hooks/trigger`（支持智能开关关灯 / 门磁事件触发、5 分钟幂等防抖、飞书/企业微信/通用 JSON Webhook 秒级异常告警）。
 
-## v0.3 — real devices and stores
+## v0.3 — 门店实景校准与细粒度检测
 
-- Physical old-phone pilot (Android 7/8/9, 3–4GB RAM), measuring camera low-light,
-  thermal, battery, and WebView compatibility.
-- On-phone llama.cpp path (Termux or a small JNI app) for offline/VLM
-  inference; the hub remains the default. This is the main “on-device” gap.
-- 3–5 real stores, 2 weeks, with a written consent and anonymized data.
-- HTTPS on the LAN (self-signed/private CA) for non-localhost camera access.
+- [ ] **配电箱断路器拨杆专用轻量检测**：用轻量检测器或模板匹配定位各回路断路器拨杆朝向（UP/DOWN），将 1B 模型聚焦于异常复核。
+- [ ] **真实表计 Jev 阈值标定**：采集 200+ 张中国餐饮真实燃气表/水表裁剪图建立地面真值，按表型标定 `MiniCPM-OCR-Jev` 自动放行阈值。
+- [ ] **多帧防抖共识**：同一检查点连采 3 帧取共识，自动识别滚动中的表计末位字轮。
+- [ ] **3–5 家街边餐饮 14 天实地试点**：在签署知情同意与脱敏前提下，统计店员真实闭店完结耗时、误报率与旧手机长期插电温升表现。
 
-## v0.4 — product
+## v0.4 — 生态与合规扩展
 
-- Multi-store dashboard, per-store checklists, staff accounts.
-- Insurer/property integration: export a signed evidence pack; webhook/email.
-- Chain anchoring: RFC 3161 timestamp or a customer-provided signing key.
-- i18n (English/Chinese), accessibility, larger touch targets.
-- Android foreground service + offline queue.
-
-## Research questions
-
-- How much does the 1B's panel error rate drop with a CV handle detector?
-- Can a 1B + reference image reliably distinguish "valve closed" from "valve
-  open" across valve types?
-- What is the minimum human confirmation UX that keeps completion rate high?
-- Can a local 2B text model write the weekly risk summary without hallucinating?
+- [ ] **物业 / 小微企财险接口**：导出带时间戳签名的标准化闭店核验包，供商业综合体物业抽检或保险风控减免核验参考。
+- [ ] **可信时间戳锚定**：可选接入 RFC 3161 时间戳或商户自有签名密钥，增强事后举证抗抵赖强度。
+- [ ] **局域网自签名 HTTPS 向导**：简化非 localhost 局域网多手机接入边缘盒时的浏览器相机授权配置。

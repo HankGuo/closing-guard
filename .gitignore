@@ -23,10 +23,14 @@ npm-debug.log*
 
 # Android
 android/.gradle/
+android/app/.cxx/
 android/app/build/
+android/app/src/main/jniLibs/
 android/build/
 android/local.properties
 android/.idea/
+thirdparty/
+dist/
 *.iml
 *.apk
 

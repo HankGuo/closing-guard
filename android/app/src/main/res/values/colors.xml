@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_night">#07110F</color>
+    <color name="bg_card">#0E1F1B</color>
+    <color name="stroke_subtle">#1E3A34</color>
+    <color name="text_primary">#F0FDF9</color>
+    <color name="text_secondary">#99B8B0</color>
+    <color name="accent_emerald">#10B981</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="verdict_pass">#22C55E</color>
+    <color name="verdict_warn">#FBBF24</color>
+    <color name="verdict_fail">#EF4444</color>
+</resources>

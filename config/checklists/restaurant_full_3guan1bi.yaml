@@ -1,0 +1,82 @@
+id: restaurant_full_3guan1bi
+name: 餐饮门店全量闭店（关气·关水·关电·锁门+抄表）
+version: 2
+description: >
+  完整覆盖商业餐饮与街边小店「闭店三关一闭」全部五道防线：燃气总阀、后厨给水总阀（防夜间爆管泡顶）、
+  配电箱总闸、后门/卷帘门落锁及燃气表读数。关键项均须本地视觉核验 + 店员人工复核双签闭环。
+checkpoints:
+  - id: gas_valve
+    name: 燃气总阀
+    instruction: 将手机对准燃气总阀，确保阀门把手与管道完整入镜，打开手机补光灯。
+    method: angle_vlm
+    reference: samples/gas_valve_closed.jpg
+    angle:
+      expected: 90
+      tolerance: 12
+    vlm_prompt: |
+      你是闭店安全巡检员。第一张图是该店燃气阀门的合格参考状态，第二张图是当前画面。
+      判断当前阀门是否处于关闭状态。合格标准：
+      1) 阀门把手与管道大致垂直（约 90°）；
+      2) 画面中没有火焰、烟雾或明显泄漏迹象；
+      3) 阀门本体完整、没有被遮挡。
+      如果画面中有明火、蓝色火焰或明显烟雾，必须返回 fail。
+      如果画面模糊、角度不对或被遮挡，返回 unsure，不要猜测。
+    remediation: 请将燃气阀把手转到与管道垂直（约 90°），确认无明火后重拍。
+    critical: true
+
+  - id: water_valve
+    name: 后厨给水总阀
+    instruction: 对准洗消间/净水器进水球阀与地面，确认球阀手柄垂直关闭且无跑冒滴漏。
+    method: angle_vlm
+    reference: samples/water_valve_closed.jpg
+    angle:
+      expected: 90
+      tolerance: 15
+    vlm_prompt: |
+      你是闭店安全巡检员。看图中的给水管道球阀与下方地面，判断是否已完成闭店关水。
+      合格标准：
+      1) 进水球阀长柄与水管呈垂直状态（约 90° 关闭位）；
+      2) 水龙头出水口无水流滴落，接口与地面无明显积水漫溢。
+      如果阀门手柄与管道平行（0° 开启状态）或存在明显水流喷漏，必须返回 fail。
+      如果看不清球阀手柄角度，返回 unsure。
+    remediation: 请将进水总球阀旋至与水管垂直（90°），擦干积水确认无渗漏后重拍。
+    critical: true
+
+  - id: power_panel
+    name: 配电箱总闸
+    instruction: 对准配电箱，确保各回路断路器手柄与红绿状态窗清晰可见；冷链/监控/消防常开回路除外。
+    method: vlm
+    vlm_prompt: |
+      你是闭店安全巡检员。看图中的配电箱，判断是否已完成闭店断电。
+      合格标准：除冰箱冷链、监控、消防报警等标记常开的回路外，其余营业照明、排烟风机、电磁灶回路处于 OFF（断电朝下/绿窗）位置。
+      如果看到非必要大功率回路手柄朝上或带电红窗亮起，返回 fail。
+      如果看不清开关位置，返回 unsure。
+    remediation: 请拉下营业区非必要回路电闸（保留冷链/监控/消防），再拍一张。
+    critical: true
+
+  - id: door_lock
+    name: 后门/卷帘门门锁
+    instruction: 对准门锁锁舌、地锁或挂锁，确保锁梁完全扣入锁体。
+    method: vlm
+    vlm_prompt: |
+      你是闭店安全巡检员。看图中的门锁，判断门店是否已经可靠锁闭。
+      合格标准：锁舌完全伸出进入锁扣，或挂锁锁梁/地锁插销完全扣死；无虚挂或半掩状态。
+      如果挂锁锁梁打开、插销未插入锁孔，必须返回 fail。
+      如果看不清锁扣位置，返回 unsure。
+    remediation: 请彻底锁死门锁/挂锁，拍清锁扣咬合状态后重拍。
+    critical: true
+
+  - id: gas_meter
+    name: 燃气/水电表读数
+    instruction: 对准表盘字轮窗口保持水平、避开玻璃反光，拍清整数位与小数位。
+    method: ocr
+    ocr_prompt: |
+      读取表盘主读数（整数位/小数位），忽略厂名、型号、序列号、量制编号、压力等级等无关文字。
+      只输出 JSON，字段 reading 和 unit。
+    ocr:
+      fields: [reading, unit]
+      unit: m³
+      roi: [0.033, 0.225, 0.633, 0.175]
+    vlm_prompt: ""
+    remediation: 请擦净表盘玻璃、微调角度避开手电反光后重拍；末位滚动时请人工核对。
+    critical: false

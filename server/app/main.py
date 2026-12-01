@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agent, config, db, jev, llama, ocr, report
+from . import agent, config, db, hooks, jev, llama, ocr, report
 from .checklists import list_checklists
 from .schemas import ConfirmRequest, SessionCreate, SessionOut
 
@@ -180,6 +180,19 @@ def verify(session_id: str) -> dict[str, Any]:
         return agent.verify_chain(session_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/hooks/trigger")
+async def trigger_hook(payload: hooks.TriggerEventRequest) -> dict[str, Any]:
+    try:
+        return await hooks.handle_trigger(payload)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/hooks/runs")
+def list_hook_runs() -> list[dict[str, Any]]:
+    return hooks.list_runs()
 
 
 @app.get("/api/samples")

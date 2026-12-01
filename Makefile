@@ -43,7 +43,8 @@ eval:
 	$(PY) scripts/eval.py
 
 android:
-	cd android && JAVA_HOME="$(JAVA_HOME)" ./gradlew assembleDebug
+	bash scripts/setup_android_native.sh
+	cd android && JAVA_HOME="$(JAVA_HOME)" ./gradlew testDebugUnitTest assembleDebug
 
 screenshots:
 	node tools/web_demo.cjs

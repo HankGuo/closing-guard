@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 700" width="1280" height="700">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#06100E"/>
+      <stop offset="55%" stop-color="#0A1A16"/>
+      <stop offset="100%" stop-color="#071310"/>
+    </linearGradient>
+    <linearGradient id="emeraldGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="amberGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#122A24" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1280" height="700" fill="url(#bgGrad)"/>
+  <rect width="1280" height="700" fill="url(#grid)" opacity="0.55"/>
+
+  <!-- Top Header Banner -->
+  <rect x="36" y="26" width="1208" height="76" rx="14" fill="#0D221D" stroke="#1E463C" stroke-width="1.5"/>
+  <rect x="36" y="26" width="8" height="76" rx="4" fill="#10B981"/>
+  <text x="64" y="58" fill="#F0FDF9" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700">打烊 Closing Guard v0.2 · 双模闭店安全核验与哈希链存证架构</text>
+  <text x="64" y="84" fill="#99B8B0" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14">零云端上传 · 商业小店一部闲置手机即装即用，连锁门店支持智能开关关灯自动抓拍 · OpenBMB MiniCPM 多模型协同</text>
+  <rect x="1038" y="44" width="184" height="38" rx="19" fill="#064E3B" stroke="#10B981" stroke-width="1.2"/>
+  <text x="1130" y="68" text-anchor="middle" fill="#A7F3D0" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">100% 本地离线推理</text>
+
+  <!-- Left Column: Mode 1 Standalone Phone -->
+  <rect x="36" y="122" width="588" height="326" rx="16" fill="#0B1D19" stroke="#10B981" stroke-width="1.8"/>
+  <rect x="56" y="140" width="230" height="30" rx="6" fill="url(#emeraldGlow)"/>
+  <text x="171" y="160" text-anchor="middle" fill="#041410" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="800">形态 A · 单机纯端侧版（零硬件增购）</text>
+  <text x="300" y="160" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13" font-weight="600">夫妻老婆店 / 独立街边餐饮首选</text>
+
+  <text x="56" y="194" fill="#E2F5EF" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15" font-weight="700">一部淘汰旧安卓机（实测华为 P30 Pro · Kirin 980）独立跑通全闭环</text>
+  <text x="56" y="216" fill="#8FB3A9" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5">无需电脑、无需路由器、无需月费，店长下班手持巡检 90 秒出防篡改台账</text>
+
+  <!-- Mode 1 Inner Blocks -->
+  <rect x="56" y="234" width="266" height="92" rx="10" fill="#102923" stroke="#1F4D42" stroke-width="1"/>
+  <text x="72" y="258" fill="#34D399" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">1. 纯端侧传统 CV 硬门禁</text>
+  <text x="72" y="280" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• Laplacian 失焦/暗场曝光拦截</text>
+  <text x="72" y="300" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• HSV 蓝橙火焰 + 暗光余火硬阻断</text>
+  <text x="72" y="318" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• Sobel 90° 球阀把手几何角度校验</text>
+
+  <rect x="338" y="234" width="266" height="92" rx="10" fill="#102923" stroke="#1F4D42" stroke-width="1"/>
+  <text x="354" y="258" fill="#34D399" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">2. C++ JNI 端侧双模型直推</text>
+  <text x="354" y="280" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• MiniCPM-V 4.7 1B（状态与隐患判读）</text>
+  <text x="354" y="300" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• MiniCPM-OCR 1.0（双通道字轮抄表）</text>
+  <text x="354" y="318" fill="#6EE7B7" font-family="Menlo, Monaco, monospace" font-size="11.5">ARMv8.2 dotprod+fp16 (2.61x 提速)</text>
+
+  <rect x="56" y="340" width="548" height="90" rx="10" fill="#0E241E" stroke="#24594C" stroke-width="1"/>
+  <text x="72" y="364" fill="#FCD34D" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">3. 关键项强制人机双签 + 手机原生 PDF/CSV 出证</text>
+  <text x="72" y="386" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• FAIL 项物理锁死签字键，强制排除隐患重拍；PASS 关键项仍须值班人目视复核点按签字</text>
+  <text x="72" y="408" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• 原生 PdfDocument 秒出 A4《闭店安全存证台账》，一键发房东/物业/合伙人微信群留档</text>
+
+  <!-- Right Column: Mode 2 Store Edge Hub -->
+  <rect x="656" y="122" width="588" height="326" rx="16" fill="#0B1D19" stroke="#F59E0B" stroke-width="1.8"/>
+  <rect x="676" y="140" width="246" height="30" rx="6" fill="url(#amberGlow)"/>
+  <text x="799" y="160" text-anchor="middle" fill="#1C1102" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="800">形态 B · 门店边缘盒无人值守版</text>
+  <text x="936" y="160" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13" font-weight="600">连锁餐饮 / 多摄像头督导审计</text>
+
+  <text x="676" y="194" fill="#E2F5EF" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15" font-weight="700">拉闸关灯自动触发 RTSP 抓拍 + 三模型交叉核验 + 异常秒推群告警</text>
+  <text x="676" y="216" fill="#8FB3A9" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5">店员零额外操作：合规静默归档，发现忘关气/忘关水/忘锁门 30 秒内推送老板手机</text>
+
+  <!-- Mode 2 Inner Blocks -->
+  <rect x="676" y="234" width="266" height="92" rx="10" fill="#142721" stroke="#3D4B35" stroke-width="1"/>
+  <text x="692" y="258" fill="#FBBF24" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">1. 事件触发钩子 (/api/hooks)</text>
+  <text x="692" y="280" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• 米家/涂鸦/HA 智能开关关灯触发</text>
+  <text x="692" y="300" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• 门磁闭合延时 + 23:30 兜底巡检</text>
+  <text x="692" y="318" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• 5 分钟幂等防抖 + 多路 RTSP 抓帧</text>
+
+  <rect x="958" y="234" width="266" height="92" rx="10" fill="#142721" stroke="#3D4B35" stroke-width="1"/>
+  <text x="974" y="258" fill="#FBBF24" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">2. 三模型 + 暗光余火校验</text>
+  <text x="974" y="280" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• MiniCPM-V 4.7 1B（GBNF 语法约束）</text>
+  <text x="974" y="300" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• MiniCPM-OCR 1.0（原图+JSON抄表）</text>
+  <text x="974" y="318" fill="#FDE68A" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• MiniCPM-OCR-Jev 2B（读数防幻觉）</text>
+
+  <rect x="676" y="340" width="548" height="90" rx="10" fill="#12241E" stroke="#3D4B35" stroke-width="1"/>
+  <text x="692" y="364" fill="#34D399" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" font-weight="700">3. 飞书 / 企微告警闭环 + Web 督导看板</text>
+  <text x="692" y="386" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• 任一防线 FAIL 立即向飞书/企业微信群推送隐患快照与整改指引，趁店员未走远及时折返</text>
+  <text x="692" y="408" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12">• SQLite 审计台账 + ReportLab PDF 报告，支持多业态 YAML 检查表（餐饮 / 茶饮咖啡）热加载</text>
+
+  <!-- Bottom Shared 5-Line Defense + SHA-256 Chain Strip -->
+  <rect x="36" y="468" width="1208" height="206" rx="16" fill="#0C201B" stroke="#1E463C" stroke-width="1.5"/>
+  <text x="60" y="500" fill="#F0FDF9" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700">完整「闭店三关一闭 + 抄表」五道安全防线  ×  SHA-256 会话级防篡改证据链</text>
+
+  <!-- 5 Checkpoint Cards -->
+  <g transform="translate(60, 518)">
+    <rect x="0" y="0" width="216" height="94" rx="10" fill="#102B24" stroke="#10B981" stroke-width="1.2"/>
+    <text x="16" y="26" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="14" font-weight="700">① 关气 · 燃气总阀</text>
+    <text x="16" y="48" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">90° 把手几何 + VLM 判读</text>
+    <text x="16" y="68" fill="#FCA5A5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">蓝橙火焰/暗光余火硬阻断</text>
+    <text x="16" y="85" fill="#99B8B0" font-family="Menlo, monospace" font-size="10.5">[关键必签 · Critical]</text>
+
+    <rect x="236" y="0" width="216" height="94" rx="10" fill="#102B24" stroke="#10B981" stroke-width="1.2"/>
+    <text x="252" y="26" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="14" font-weight="700">② 关水 · 给水总球阀</text>
+    <text x="252" y="48" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">防夜间软管水锤爆裂泡顶</text>
+    <text x="252" y="68" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">球阀 90° 垂直 + 地面渗水</text>
+    <text x="252" y="85" fill="#99B8B0" font-family="Menlo, monospace" font-size="10.5">[v0.2 补齐三关一闭]</text>
+
+    <rect x="472" y="0" width="216" height="94" rx="10" fill="#102B24" stroke="#10B981" stroke-width="1.2"/>
+    <text x="488" y="26" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="14" font-weight="700">③ 关电 · 配电箱总闸</text>
+    <text x="488" y="48" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">拉下照明/排烟/大功率灶具</text>
+    <text x="488" y="68" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">智能保留冷链/监控常开电</text>
+    <text x="488" y="85" fill="#99B8B0" font-family="Menlo, monospace" font-size="10.5">[关键必签 · Critical]</text>
+
+    <rect x="708" y="0" width="216" height="94" rx="10" fill="#102B24" stroke="#10B981" stroke-width="1.2"/>
+    <text x="724" y="26" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="14" font-weight="700">④ 锁门 · 后门/卷帘门</text>
+    <text x="724" y="48" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">挂锁锁梁/地锁插销扣死识别</text>
+    <text x="724" y="68" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">杜绝虚挂假锁与后门半掩</text>
+    <text x="724" y="85" fill="#99B8B0" font-family="Menlo, monospace" font-size="10.5">[关键必签 · Critical]</text>
+
+    <rect x="944" y="0" width="216" height="94" rx="10" fill="#102B24" stroke="#F59E0B" stroke-width="1.2"/>
+    <text x="960" y="26" fill="#FCD34D" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="14" font-weight="700">⑤ 抄表 · 燃气/水电表</text>
+    <text x="960" y="48" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">原文 + JSON 双路交叉提取</text>
+    <text x="960" y="68" fill="#CBE5DD" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5">建立夜间微漏气/跑水基线</text>
+    <text x="960" y="85" fill="#FDE68A" font-family="Menlo, monospace" font-size="10.5">[OCR + Jev 一致性门禁]</text>
+  </g>
+
+  <!-- Hash Chain Formula Strip -->
+  <rect x="60" y="626" width="1160" height="32" rx="8" fill="#071411" stroke="#1A3D34" stroke-width="1"/>
+  <text x="640" y="647" text-anchor="middle" fill="#86EFAC" font-family="Menlo, Monaco, Consolas, monospace" font-size="12">chain_hash[i] = SHA256( chain_hash[i-1] || SHA256(canonical_json(id, img_sha256, captured_at, verdict, reason)) )  →  篡改任一像素或时间即整链失效</text>
+</svg>

@@ -14,6 +14,8 @@ derivative works under the same license. Attribution:
 | `door_unlocked.jpg` | [Padlock klódka ubt.JPG](https://commons.wikimedia.org/wiki/File:Padlock_kl%C3%B3dka_ubt.JPG) | Tomasz Sienicki | CC BY-SA 3.0 | resized, re-encoded |
 | `water_meter.jpg` | [A Water Meter Type LXSC-15E.jpg](https://commons.wikimedia.org/wiki/File:A_Water_Meter_Type_LXSC-15E.jpg) | JULIANISME | CC BY-SA 4.0 | resized, re-encoded |
 | `gas_meter_card.jpg` | Generated test card | Closing Guard contributors | Apache-2.0 | synthetic text card, no real meter |
+| `water_valve_closed.jpg` | Generated valve test fixture | Closing Guard contributors | Apache-2.0 | synthetic 90° closed quarter-turn ball valve |
+| `water_valve_open.jpg` | Generated valve test fixture | Closing Guard contributors | Apache-2.0 | synthetic 0° open ball valve + puddle hazard |
 
 `labels.csv` is released under Apache-2.0 with the rest of the repository.
 

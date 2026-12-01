@@ -1,347 +1,213 @@
 # 打烊 · Closing Guard
 
-> **现在能干什么**｜用**旧手机 + 本地小模型**做小店闭店安全巡检：本地视觉/OCR 识别，燃气阀、配电箱、门锁三个关键项**强制人工确认**才能闭环，台账记「AI 建议 + 人工签字」，证据用哈希链存证。
-> **30 秒跑起来**｜`git clone https://github.com/HankGuo/closing-guard.git && cd closing-guard && make demo` —— 检查环境 → 装依赖 → 下模型 → 起服务 → 打印访问地址（需 `llama.cpp` 的 `llama-server` 在 PATH，内存 ≥ 8GB，模型约 5.5GB）。
-> **谁在用**｜已发布 **v0.1.5**，附 **58 秒演示视频** 与**样例报告 PDF**；Android 端提供可安装 APK。暂无外部使用者反馈，欢迎第一个 issue。
+<p align="center">
+  <strong>让每一次拉闸锁门，都留下一份「AI 核验过、店长签过字、篡改即失效」的本地安全台账。</strong><br/>
+  <sub>OpenBMB MiniCPM 端侧多模态实战 · 支持「一部旧手机纯离线单机跑通」与「智能开关关灯自动抓拍告警」双模部署</sub>
+</p>
 
-> **一个本地优先的闭店检查记录工具（工程验证 Demo，非商业产品）。**
->
-> 用闲置安卓手机 + 本地 MiniCPM，把“拍几张照、留一份能查的记录”做成一条可复现的链路。
->
-> **定位说清楚**：它做的是“事后留痕”，不是事前预防、也不是事中阻断。它不能替代可燃气体探测器、紧急切断阀或消防验收；也不解决“店员不想拍”的激励问题。
->
-> 当前版本覆盖四项：燃气总阀、配电箱总闸、后门/总门门锁、燃气表读数。**“关水”尚未纳入**（在 [路线图](docs/ROADMAP.md) 里）。
->
-> 它适合被当作“端侧 1B 模型能做什么、不能做什么”的工程样本，**不适合当作投资标的或直接售卖的产品**。>
-> **定位修正（2026-11）**：三方向调研后，更可行的路径是“传感器二值 + 低频拍照复核 + 台账服务”，而不是“AI 看阀门”。细节见 [事件触发巡检草案](docs/PIVOT-event-triggered.md)。
+<p align="center">
+  <a href="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml"><img src="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"/></a>
+  <a href="android/"><img src="https://img.shields.io/badge/Android_APK-v0.2.0_On--Device_JNI-10b981.svg" alt="Android On-Device"/></a>
+  <a href="https://github.com/OpenBMB/MiniCPM-V"><img src="https://img.shields.io/badge/MiniCPM--V-4.7_1B-0f766e.svg" alt="MiniCPM-V 4.7 1B"/></a>
+  <a href="https://github.com/OpenBMB/MiniCPM-OCR"><img src="https://img.shields.io/badge/MiniCPM--OCR-1.0-0f766e.svg" alt="MiniCPM-OCR 1.0"/></a>
+  <a href="https://huggingface.co/openbmb/MiniCPM-OCR-Jev"><img src="https://img.shields.io/badge/MiniCPM--OCR--Jev-2B-d97706.svg" alt="MiniCPM-OCR-Jev"/></a>
+</p>
 
-[![CI](https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](server/)
-[![Android minSdk 24](https://img.shields.io/badge/Android-minSdk%2024-green.svg)](android/)
-[![MiniCPM-V 4.7 1B](https://img.shields.io/badge/MiniCPM--V-4.7%201B-0f766e.svg)](https://github.com/OpenBMB/MiniCPM-V)
-[![MiniCPM-OCR 1.0](https://img.shields.io/badge/MiniCPM--OCR-1.0-0f766e.svg)](https://github.com/OpenBMB/MiniCPM-OCR)
-[![MiniCPM-OCR Jev](https://img.shields.io/badge/MiniCPM--OCR-Jev-2B-0f766e.svg)](https://huggingface.co/openbmb/MiniCPM-OCR-Jev)
+<p align="center">
+  <a href="https://github.com/HankGuo/closing-guard/releases/latest"><strong>📲 下载真机离线版 Android APK (v0.2.0)</strong></a> ·
+  <a href="docs/p30pro_sample_closing_certificate.pdf"><strong>📄 查看 P30 Pro 真机生成的 A4 PDF 台账原件</strong></a> ·
+  <a href="https://github.com/HankGuo/closing-guard/releases/download/v0.1.5/demo_v2.mp4"><strong>🎬 观看 58 秒闭环演示视频</strong></a> ·
+  <a href="docs/BENCHMARKS.md"><strong>📊 华为 P30 Pro &amp; M1 实测基准</strong></a>
+</p>
 
-[▶ 观看 58 秒演示](https://github.com/HankGuo/closing-guard/releases/download/v0.1.5/demo_v2.mp4)
-
-![Closing Guard home](docs/screenshots/web_01_home.png)
+![Closing Guard v0.2 双模架构图](docs/screenshots/dual_mode_architecture.svg)
 
 ---
 
-## 为什么做这个
+## 一句话看懂它能干什么
 
-我不缺“AI 能看图”的 demo，缺的是“看完敢签字”的东西。
+餐饮与街边小店每天打烊都要做**「闭店三关一闭 + 抄表」**（**关气、关水、关电、锁门、抄表**）。现实里大多数小店靠店员往微信群丢一张随手拍的模糊照片配文“已闭店”——阀门到底转没转到 90°、净水器进水阀关没关、挂锁是不是虚挂，没人细看，出了事也拿不出可信记录。
 
-起因是一次在街边小店吃饭，走的时候看见店员在群里发一张照片，配文“已闭店”。照片拍的是灶台，阀门在画面边缘，看不清是开是关。那一刻我意识到：**闭店这件事的验收，一直是靠一张没有人核验的照片。**
+**打烊（Closing Guard）v0.2** 用 **OpenBMB MiniCPM 端侧小模型家族 + 传统视觉硬门禁 + SHA-256 证据哈希链**，把闭店巡检做成了**零云端月费、数据不出店**的两种即用形态：
 
-技术上的转折点在端侧：1B 级多模态模型第一次能在旧手机级别的算力上“看懂”阀门、门锁、配电箱，还能按 JSON 输出判断和理由。成本几乎为零——店里本来就有不用的旧手机。
-
-我做这个项目，不是想让 AI 替店员签字，而是想让“关没关”第一次留下能被复核的证据：谁在什么时候检查了什么、模型给出什么判断、人确认了什么、这份台账有没有被改过。
-
-意义有三层：
-
-- 对店主：万一出事，拿得出当时确实关了的记录
-- 对店员：不是被监控，是被提醒“这项你还没拍”
-- 对监管与物业：有一份可抽检的台账，而不是一摞纸质表
-
-这也决定了它的形态：**必须本地、必须留证据、必须允许人说“不”。**
-
-## 适合谁 / 不适合谁
-
-**适合**：街边小餐饮、连锁门店店长、商场物业巡检、社区安全网格员。
-
-**不适合**：大型工厂（已有工业级安全系统）、需要法律效力认定的保险理赔（需要第三方公证）。
+1. **形态 A · 单机纯端侧版（零硬件增购，街边独立小店首选）**  
+   直接在一台淘汰闲置安卓手机（真机实测 **华为 P30 Pro · 麒麟 980 · HarmonyOS 4.0**）里通过 C++ JNI 本地运行 **`MiniCPM-V 4.7 1B` + `MiniCPM-OCR 1.0`**。**不需要买电脑、不需要配服务器、断网可用**：明火 `142ms` 硬阻断并锁死签字键 → 关键项强制店员现场目视双签 → 手机端秒出 **A4《闭店安全核验与防篡改存证台账 PDF》** 一键发群留档。
+2. **形态 B · 门店边缘盒无人值守版（连锁门店 / 多摄像头督导首选）**  
+   店员拉下照明智能开关（米家 / 涂鸦 / Home Assistant 调用 `POST /api/hooks/trigger`），店内迷你主机自动抓取各点位 RTSP 画面，串联 **`MiniCPM-V 4.7 1B` + `MiniCPM-OCR 1.0` + `MiniCPM-OCR-Jev 2B`** 三模型交叉校验；全部合格静默归档，任一防线异常 **30 秒内推送飞书 / 企业微信告警**，趁店员还没走远立刻折返整改。
 
 ---
 
-## 它解决什么问题
+## 华为 P30 Pro 真机实测界面（物理真机 · 零 Mock）
 
-中国有 **757.77 万家**餐饮商户。近三年餐饮场所火灾 **4.21 万起**，其中 **87.2%** 发生在 300㎡ 以下的小店；电气故障、用火不慎、燃气泄漏是主要起火原因。
+> 测试终端：**HUAWEI P30 Pro (`VOG-AL00`)** · Kirin 980 (`2×A76@2.60GHz + 2×A76@1.92GHz + 4×A55@1.80GHz`) · 8GB RAM · HarmonyOS 4.0.0。权重存放于手机本地 `/sdcard/Android/data/com.closingguard.app/files/models/`，全程无云端请求。
 
-> 以上三组数字来自公开报道与行业通报口径，作者未逐条独立核实；引用时请以应急管理部门发布的原始通报为准。
+| ① 端侧 VLM 合格初审 + 待人工复核双签 | ② CV 明火硬阻断（142ms 锁死放行） | ③ 五防线全闭环 + SHA-256 封存台账 |
+| :---: | :---: | :---: |
+| ![P30 Pro VLM Pass](docs/screenshots/p30pro_01_workbench.png) | ![P30 Pro Flame Blocked](docs/screenshots/p30pro_02_flame_blocked.png) | ![P30 Pro Sealed Report](docs/screenshots/p30pro_03_sealed_report.png) |
+| `MiniCPM-V 4.7 1B (v82)` 判读阀门垂直关闭，仍强制要求值班店长点按琥珀色签字键 | 检出灶头高饱和蓝橙火焰立即硬判 `FAIL`，物理禁用签字按钮，强制排除隐患重拍 | 完成「关气·关水·关电·锁门·抄表 (`00123.456 m³`)」，生成防篡改 PDF 与 CSV 证书 |
 
-商场的闭店检查（关水、关电、关燃气、闭门）有物业逐店检查，标准写得很细：阀门与管道呈 90°、水龙头无水流、燃气报警器常开、厨房自灭系统在工作。街边小店呢？**没人查，靠店员自觉，纸质表/问卷星拍张照，照片里阀门到底关没关，没人知道。**
+桌面与门店边缘盒 Web 督导看板同样开箱即用：
 
-这个项目把闭店检查变成一条 **Agent 任务链**：
-
-1. 旧手机/模拟器打开取景框，屏幕引导店员逐项拍摄；
-2. 本地 **MiniCPM-V 4.7 1B** 判断语义状态，**MiniCPM-OCR 1.0** 读取表计，**MiniCPM-OCR Jev** 给读数做一致性门控，**OpenCV** 做几何/火焰交叉检查；
-3. 模型不确定 → 要求重拍；异常 → 要求整改；关键项 AI 通过也**必须人工确认**；
-4. 最后生成一份带 **SHA-256 哈希链** 的闭店安全台账（PDF，附 /api/verify 校验接口），扫码可复核。
-
-> **它不是“又一个摄像头”。** 它不满足于“拍照留痕”，它会 **拒绝让你点完成**。
-
-![关键项 AI 通过后仍需人工确认](docs/screenshots/web_04_gas_confirm.png)
+![Closing Guard Web Hub](docs/screenshots/web_01_home.png)
 
 ---
 
-## 它不是什么
+## 为什么不是“又一个拍照打卡表”？
 
-- **不是通用旧手机助手**：OpenClaw 等已经做了通用 Agent；这里只做“闭店三关一闭”这一件有物理后果的任务。
-- **不是家庭摄像头日报**：已有的「家庭视觉助手」已经做过“摄像头写日报”；这里做的是**主动引导 + 逐项核验 + 异常复查 + 签字台账**。
-- **不是云监控**：没有云 API、没有视频上传；模型和证据都在本机。
-- **不是“全自动安全保证”**：模型会错，关键项必须人工确认；这是设计，不是补丁。
-- **不是防灾设备**：它不能替代可燃气体探测器、紧急切断阀或消防验收；它只解决“关没关、有没有留下可复核的记录”。真正的秒级切断靠硬件，不靠拍照。
+起心动念来自一次深夜在街边面馆吃饭：打烊时店员对着灶台随手拍了张照发进工作群说“关好了”，其实燃气总阀在画面最边缘根本看不清开闭；更常见的是后厨净水器/洗碗机进水球阀没关，半夜水压升高软管爆裂，第二天把楼下商铺吊顶泡穿赔上数万元。
+
+传统方案在街边小店身上有两道死结：
+- **纯表单打卡（问卷星 / 群接龙）**：只要传张图就能点提交，拍糊了、没关死、拿昨晚旧图糊弄都能混过去。
+- **重型物联网改造（智能机械手阀 + 工业云平台）**：动辄数千元施工费加每年数百元云服务费，高毛利商场付得起，利润微薄的夫妻老婆店根本不会装。
+
+**打烊（Closing Guard）走的是第三条路——「AI 有权拒绝放行 + 关键项必须人签字 + 全链路防抵赖留痕」：**
+
+| 防线检查点 | 核验方式 | 拦截什么真实隐患 | 放行规则 |
+|---|---|---|---|
+| **① 关气 · 燃气总阀** | 彩色手柄 90° 几何 + `MiniCPM-V 4.7 1B` + 蓝橙明火/暗场余火检测 | 忘关总阀、灶具小火慢炖忘关火 | 明火一票否决 `FAIL`；AI `PASS` 后仍须人工复核签字 |
+| **② 关水 · 给水总球阀** | 球阀长柄 90° 垂直度 CV + `MiniCPM-V 4.7 1B` 积水渗漏判读 | 夜间市政水压升高冲爆净水器/波纹软管泡店 | 手柄平行 (`0°`) 判 `FAIL`；关键项强制人工签字 |
+| **③ 关电 · 配电箱总闸** | `MiniCPM-V 4.7 1B` 断路器状态判读 | 排烟风机、电磁大锅灶、灯箱未断电过热起火（保留冷链常开电） | 关键项强制人工目视核对各回路后签字 |
+| **④ 锁门 · 后门/卷帘门** | `MiniCPM-V 4.7 1B` 锁梁/地锁插销咬合判读 | 挂锁虚挂假锁、消防后门半掩失窃 | 锁梁张开判 `FAIL`；关键项强制人工签字 |
+| **⑤ 抄表 · 燃气/水电表** | `MiniCPM-OCR 1.0` 字轮提取 + `MiniCPM-OCR-Jev 2B` 一致性门控 | 建立闭店读数基线，次日早班比对揪出夜间暗管微漏气/跑水 | 字轮半滚或 Jev 低分自动转人工核对，不瞎编数字 |
+
+> **行业背景参考**：据国家消防救援局及公开行业消防统计通报（2023–2025 公开报道口径），餐饮场所火灾绝大部分集中于中小型沿街门店，电气线路故障、用火遗留与燃气隐患居首；同时商业物业管理规范普遍要求餐饮租户落实闭店「关水、关电、关气、锁门」台账备查（具体统计口径请以应急管理部门原始公报为准）。
 
 ---
 
-## 架构
+## 硬核工程亮点（为什么能在旧手机上跑稳？）
 
-```mermaid
-flowchart LR
-    subgraph Device["旧手机 / Android 模拟器"]
-        CAM[Camera / 相册] --> WV[WebView UI]
-        WV -->|localhost + adb reverse| API
-    end
+### 1. 三档 ARM64 SIMD 运行时自动派发（麒麟 980 实测提速 `2.61×`）
+针对不同年代闲置安卓手机的指令集差异，Android APK 内置运行时 `/proc/cpuinfo` 探针（[`CpuFeatures.kt`](android/app/src/main/java/com/closingguard/app/ml/CpuFeatures.kt)），在启动时动态预加载最优算子库：
+- **`v86` 档（ARMv8.6-A+，`i8mm + bf16 + dotprod`）**：骁龙 8 Gen 1+ / 天玑 9000+ 旗舰芯满血矩阵加速；
+- **`v82` 档（ARMv8.2-A+，`dotprod + fp16 + KleidiAI neon_dotprod`）**：精准命中 **华为 P30 Pro（麒麟 980）**、骁龙 855/865/778G 等主力退役神机；
+- **`baseline` 档（ARMv8.0-A）**：兼容骁龙 636（如 Nokia X6）等十年前入门旧机不崩溃。
 
-    subgraph Hub["本地 hub（Mac mini / 店内部署）"]
-        API[FastAPI] --> AGENT[Agent 状态机]
-        AGENT --> CV[OpenCV<br/>画质 / 角度 / 火焰]
-        AGENT --> VLM[MiniCPM-V 4.7 1B<br/>llama.cpp :8081]
-        AGENT --> OCR[MiniCPM-OCR 1.0<br/>llama.cpp :8082]
-        AGENT --> JEV[MiniCPM-OCR Jev<br/>llama.cpp :8083]
-        AGENT --> DB[(SQLite<br/>证据 + 哈希链)]
-        AGENT --> PDF[PDF 台账<br/>二维码复核]
-    end
-```
+在 **华为 P30 Pro (`HUAWEI VOG-AL00`)** 上对 `MiniCPM-V-4_7-1B-Q4_K_M.gguf` 的实测吞吐对比：
+- **Prompt 预填充 (`pp128`)**：从基线 `39.59 ± 1.05 tok/s` 跃升至 **`103.51 ± 0.42 tok/s`（`2.61×` 提速）**
+- **Token 解码 (`tg64`)**：从基线 `21.23 ± 0.26 tok/s` 提升至 **`26.91 ± 0.83 tok/s`（`1.27×` 提速）**
 
-| 组件 | 技术 | 作用 |
-|---|---|---|
-| 设备端 | Android WebView（`minSdk 24`） | 相机、屏幕、喇叭、触摸；加载本地 Web UI |
-| Web UI | React + TypeScript + Vite | 移动优先的检查流程、证据预览、确认签字 |
-| Hub | Python 3.11 + FastAPI + SQLite | 会话、状态机、证据、报告 |
-| 视觉 | OpenCV | 画质门控、阀门主方向、火焰颜色交叉检查 |
-| 语义 | MiniCPM-V 4.7 1B（GGUF Q4_K_M） | 判断阀门/门锁/电箱的语义状态 |
-| 读数 | MiniCPM-OCR 1.0（GGUF Q8_0） | 读取表计/温度计/压力表 |
-| 读数核验 | MiniCPM-OCR Jev（GGUF Q4_K_M） | 给 OCR 候选打一致性分：高→自动接受；低→人工 |
-| 证据 | SHA-256 链 + WeasyPrint | 哈希链台账、校验接口与二维码 |
+### 2. 攻克鸿蒙外部存储 `mmap` 死锁与异构大小核木桶效应
+- **流式加载绕过 FUSE 页锁**：实测发现华为 HarmonyOS 4.0 的 `/sdcard/Android/data/`（HMDFS/SDCardFS 层）对 GB 级 GGUF 执行默认 `mmap` 会触发内核 `mmap_sem` 阻塞。[`llama_jni.cpp`](android/app/src/main/cpp/llama_jni.cpp) 自动识别外部存储路径并切换为顺序 `fread` + KleidiAI 权重重排，**641MB 语言模型仅需 `1.85 秒` 完成加载**。
+- **Cortex-A76 大核亲和性绑定**：在 8 核异构 SoC 上自动通过 `sched_setaffinity` 将推理线程池绑定至高频性能核（`cpu4..7`），避免 OpenMP 同步屏障被低频 A55 小核拖慢。
 
-### 判定融合（关键设计）
-
+### 3. 确定性视觉安全门禁优先于大模型幻觉
+1B 视觉模型并非万能——我们从架构上禁止大模型单点决定安全：
 ```text
-画质不合格            -> unsure（先重拍，不调用模型）
-火焰色交叉检查命中    -> fail（即使 1B 说 pass）
-几何角度差 > 容差      -> fail（仅当 CV 置信度足够）
-1B 明确 fail          -> fail
-1B pass + 置信度足够  -> pass（关键项仍需人工确认）
-其他                  -> unsure（重拍/人工确认）
+1) Laplacian 清晰度 / 暗场亮度不合格   ──► 直接拦截返回 unsure（提示开补光灯重拍，不白烧算力）
+2) HSV 蓝橙火焰 / 熄灯暗场余火热斑命中 ──► 142ms 直接硬判 FAIL（哪怕 VLM 误判 pass 也一票否决！）
+3) 饱和度加权球阀手柄角度偏差 > 容差   ──► 分离红/黄/蓝手柄与金属水管边缘（实测开关阀角度差精准 90.0°），越界即拦截
+4) MiniCPM-OCR + Jev 2B 一致性核验     ──► 测试卡正确读数 Jev 0.983 放行；字轮半滚水表 Jev 0.004 自动转人工核对
+5) 四大关键安全项全部通过后            ──► 仍须值班责任人点按「本人已现场目视复核无误」签字，方可解锁封存
 ```
 
-**为什么不让 1B 单独决定？** 在测试中，1B 对“配电箱开关朝上/朝下”的判断并不可靠：ON 的配电箱在多次运行里都是 `unsure`、置信度 0.5，没有一次稳定通过。系统因此规定：燃气阀、配电箱、门锁三个关键项，即使 AI 判 pass，也必须人工确认才能闭环。台账记录“AI 建议 + 人工签字”，而不是伪装成“AI 保证”。
+### 4. 会话级 SHA-256 防篡改哈希链（改 1 字节原图即整链爆红）
+每张取证原图入库即计算 `image_sha256`，并与前序证据串联：
+$$H_i = \text{SHA256}\Big(H_{i-1} \;\|\; \text{SHA256}\big(\text{canonical\_json}(\text{id}, \text{img\_sha256}, \text{captured\_at}, \text{verdict}, \text{reason})\big)\Big)$$
+无论是手机单机版导出的 PDF 台账，还是边缘盒的 `/api/verify/{session_id}` 接口，事后只要有人替换旧照片或涂改时间，哈希链校验立即返回 `INVALID`（已在真机 `ClosingOnDeviceInstrumentationTest` 中通过单字节翻转防篡改自动化测试）。
 
 ---
 
-## 这里说的“端侧”是什么
+## 快速开始（3 种方式任选）
 
-**端侧 = 店内本地，不上云**：模型跑在店里的一台本地 hub（现在的实现是笔记本/迷你主机；手机内推理在路线图上），照片、判定、台账全部留在本机，没有云 API、没有视频上传。
+### 方式 A：一部安卓手机纯离线体验（零电脑依赖）
 
-之所以不用“手机内推理”作为当前卖点：1B 多模态在 Android 上跑 llama.cpp 还需要额外适配，现在没做，所以如实写成路线图。
+1. 从 [GitHub Releases](https://github.com/HankGuo/closing-guard/releases/latest) 下载安装 **`closing-guard-arm64-v0.2.0.apk`**（Android 7.0+，`arm64-v8a`）。
+2. **零权重即刻预演**：安装后直接打开 App，点击任意检查点的「**合格样张 / 隐患阻断**」，即可立即体验 CV 明火 142ms 硬阻断、球阀 90° 角度门禁、人工双签与 A4 PDF 安全存证台账生成。
+3. **推入端侧 GGUF 模型开启 100% 手机本地推理**（手机连接电脑执行一条脚本，免 Root）：
+   ```bash
+   make models                              # 下载 MiniCPM-V 4.7 1B 与 MiniCPM-OCR 1.0 GGUF
+   bash scripts/push_models_to_phone.sh     # 推送权重至 /sdcard/Android/data/com.closingguard.app/files/models/
+   ```
+   重启 App 顶部状态栏即自动点亮 `SIMD:v82 · V4.7-1B + OCR-1.0 已就绪`。
 
-## 环境边界
-
-**能跑**：macOS 13+（Apple Silicon 完整跑通，实测）、Ubuntu 22.04+（依赖与单测实测通过）、WSL2。
-
-**不能跑**：原生 Windows（脚本是 bash，不打算适配）、Intel Mac（未验证）、内存小于 8GB 的机器、无 AVX 的老 CPU。
-
-**未验证**：Linux 上的完整模型端到端（Linux 只验证了依赖安装和单元测试）。
-
-**硬条件**：Python 3.11、Node 20、`llama-server` 在 PATH、5.5GB 模型下载、8GB 内存、8GB 磁盘。
-
-**不打算做的适配**：原生 Windows 一键脚本。想跑请用 WSL2；不想装环境，看视频、截图和评测报告同样能判断项目真假。
-
----
-
-## 快速开始
-
-### 一条命令跑起来
+### 方式 B：电脑 / 店内边缘盒一键跑通三模型全栈（Mac / Linux / WSL2）
 
 ```bash
 git clone https://github.com/HankGuo/closing-guard.git
 cd closing-guard
-make demo          # 检查环境 → 装依赖 → 下模型 → 起服务 → 打印访问地址
+make demo          # 自动检查环境 → 装依赖 → 下载模型 → 拉起 llama-server 与 FastAPI → 打开 http://localhost:8010
 ```
 
-`make demo` 等价于 `bash scripts/quickstart.sh`，会自动执行下面 1–3 步并等待 API 就绪，最后输出 `http://localhost:8010`。
-只检查环境不下载模型：`bash scripts/quickstart.sh --check`。
+> 环境要求：Python 3.11+、Node 20+、`llama-server` 在 `PATH`（macOS 可 `brew install llama.cpp`），内存 ≥ 8GB（三模型常驻建议 16GB）。只想快速跑单元测试验证代码逻辑无需下载模型：`make setup && make test`。
 
-### 0. 环境
+### 方式 C：接入智能开关「拉闸关灯自动巡检」Webhook（形态 B 无人值守）
 
-**已验证**：macOS 13+（Apple Silicon 实测）、Ubuntu 22.04+（单元测试实测）、GitHub Actions。
-**未支持**：原生 Windows（请用 WSL2）、Intel Mac、<8GB 内存机器。
-
-- Python 3.11+、Node 20+、bash
-- 本地推理：`llama.cpp`，要求 `llama-server` 在 PATH（macOS `brew install llama.cpp`）
-- 内存 ≥ 8GB（三个模型同时常驻建议 16GB；1B 模型峰值约 5.1GB）、磁盘 ≥ 8GB
-- 模型：约 5.5GB，首次由 `make models` 自动下载
-- 不想装环境？直接看 [58 秒演示](https://github.com/HankGuo/closing-guard/releases/download/v0.1.5/demo_v2.mp4) 和 `docs/screenshots/`（桌面端截图；手机端截图由 `scripts/android_e2e.py` 生成到 `runs/android_shots/`）
-- 只想验代码真伪？跑单测，不需要模型：见运行手册「路径 B」
-
-### 1. 安装
+当米家 / 涂鸦 / Home Assistant 智能开关监测到营业区关灯或卷帘门磁闭合时，调用边缘盒钩子即可自动完成全店核验并在异常时秒推飞书 / 企业微信告警：
 
 ```bash
-git clone https://github.com/HankGuo/closing-guard.git
-cd closing-guard
-make setup
+curl -X POST http://127.0.0.1:8010/api/hooks/trigger \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event": "lights_off",
+    "store_id": "noodle_shop_01",
+    "store_name": "示范面馆总店",
+    "checklist_id": "restaurant_full_3guan1bi",
+    "notify_channel": "feishu",
+    "notify_webhook_url": "https://open.feishu.cn/open-apis/bot/v2/hook/your-token",
+    "use_sample_fallback": true
+  }'
 ```
 
-### 2. 下载模型并启动本地模型服务
-
-```bash
-make models     # 从 ModelScope 下载 1B/OCR GGUF 到 ~/.cache/closing-guard/models
-make serve      # 启动 VLM :8081 + OCR :8082
-```
-
-> 模型权重不提交到 git。`scripts/download_models.sh` 是唯一的可复现下载入口。
-
-### 3. 启动 API + Web
-
-```bash
-make web        # 构建前端到 web/dist
-make api        # http://localhost:8010
-```
-
-打开 <http://localhost:8010>。首次使用建议先选“使用样张”跑一遍，再上传真实照片。
-
-### 4. Android（可选，真机/模拟器）
-
-```bash
-make android
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb reverse tcp:8000 tcp:8010   # 让设备上的 localhost:8000 指向本机 8010
-adb shell am start -n com.closingguard.app/.MainActivity
-```
-
-App 是一个极薄的 WebView 壳：相机、屏幕、触摸来自手机，模型和证据都在本地 hub。这样旧手机（Android 7+）也能用，不需要在手机上编译 llama.cpp。
+内置两套行业检查表模板（位于 [`config/checklists/`](config/checklists/)，支持自定义新增）：
+- [`restaurant_full_3guan1bi.yaml`](config/checklists/restaurant_full_3guan1bi.yaml)：餐饮门店全量闭店（关气 · 关水 · 关电 · 锁门 + 抄表，5 项）
+- [`cafe_tea_closing.yaml`](config/checklists/cafe_tea_closing.yaml)：茶饮 / 咖啡 / 烘焙门店闭店（净水进水总阀 · 萃茶蒸汽开水机断电且保留冷链 · 锁门 + 水表基线，4 项）
+- [`restaurant_closing.yaml`](config/checklists/restaurant_closing.yaml)：经典四项兼容模板
 
 ---
 
-## 真实测试（没有 mock）
+## 真实测试与基准矩阵（零 Mock）
 
-### 测试矩阵
-
-| 层级 | 命令 | 结果 |
+| 测试层级 | 复现命令 | 实测结果 |
 |---|---|---|
-| 单元测试（CV / 链哈希） | `make test` | **8 passed** |
-| HTTP 端到端（真实模型） | `make e2e` | **1 passed in 14.38s** |
-| Android WebView 端到端 | `python scripts/android_e2e.py` | **ANDROID_E2E_OK**，哈希链 `valid=true` |
-| Android WebView 渲染 | `runs/android_shots/`（脚本生成，不入库） | 已在 Android 模拟器（API 34）验证页面能加载并完成核验流程；模拟器相机是虚拟场景，不作为实拍证据，**未接真机** |
-| 小样本评测 | `make eval` | **8 张图，87.5% 判定准确率，0 false pass**；OCR 测试卡 Jev **0.98**，真实水表 **0.004** → 人工；逐图延迟见 [`reports/eval.md`](reports/eval.md)（随缓存状态变化，非固定值） |
+| **服务端单元与钩子测试** | `.venv/bin/pytest -q server/tests -m "not e2e"` | **10 passed**（覆盖 CV 门禁、暗场余火、哈希链防篡改、Webhook 5 分钟防抖与告警载荷） |
+| **Android JVM 单元测试** | `cd android && ./gradlew testDebugUnitTest` | **4 passed**（SHA-256 规范化链、JSON 容错解析、字轮抄表正则、五防线放行门禁） |
+| **华为 P30 Pro 真机端侧实测** | 安装 APK + `push_models_to_phone.sh` | **`HUAWEI VOG-AL00` 真机跑通**：明火 `142ms` 硬阻断、开关水阀角度差 `90.0°`、`MiniCPM-V 4.7 1B` 语义判读、`MiniCPM-OCR 1.0` 读出 `00123.456 m³`、A4 PDF 与 CSV 导出校验通过 |
+| **Apple M1 三模型 HTTP 端到端** | `make e2e` & `make eval` | **87.5% 判定准确率，0 false pass**；正确表卡 Jev `0.983` 自动放行，滚动末位水表 Jev `0.004` 自动转人工（详见 [`reports/eval.md`](reports/eval.md)） |
 
-### 端到端测试做了什么
-
-`scripts/android_e2e.py` 驱动真实的 Android WebView（CDP），创建真实会话，上传真实样张，等待真实 MiniCPM 返回：
-
-1. 燃气阀：明火图 → **fail**（CV 火焰交叉检查）；换合格图 → **pass**；人工确认。
-2. 配电箱：合格图 → pass/unsure；人工确认。
-3. 门锁：开锁挂锁 → **fail**；上锁挂锁 → **pass**；人工确认。
-4. 燃气表：OCR 读出 `00123.456 m³` → pass。
-5. 完成 → PDF 台账 → `/api/verify/{id}` → **`valid: true`**。
-
-### 评测结果（8 张，真实推理）
-
-> 数据来源：`reports/eval.json`（2026-11-14 运行，M1 16GB）。**准确率与 false pass 在 8 张固定样本上可复现；延迟受缓存与机器负载影响会波动**，具体数值以 `reports/eval.md` 里最新一次运行为准，本表不写死延迟。
-
-| Checkpoint | Image | Expected | Actual | Jev |
-|---|---|---|---|---|
-| gas_valve | gas_valve_closed.jpg | pass | pass | — |
-| gas_valve | gas_stove_flame.jpg | fail | **fail**（CV 火焰交叉检查） | — |
-| power_panel | power_panel_off.jpg | pass | pass | — |
-| power_panel | power_panel_on.jpg | fail | **unsure**（1B 不可靠，转人工） | — |
-| door_lock | door_locked.jpg | pass | pass | — |
-| door_lock | door_unlocked.jpg | fail | **fail** | — |
-| gas_meter | gas_meter_card.jpg | pass | pass | 0.983 |
-| gas_meter | water_meter.jpg | unsure | **unsure**（末位滚动，转人工） | 0.004 |
-
-完整结果：[`reports/eval.md`](reports/eval.md)
-
-桌面截图由 Playwright + Chromium 虚拟摄像头 + 样张上传录制，**不作为真机或实拍证据**。界面与文档配图使用 Wikimedia Commons 授权照片（CC0 / CC BY / **CC BY-SA** / 公有领域），归属见 [`data/reference/LICENSES.md`](data/reference/LICENSES.md)；这些是图库照片，不是作者实拍。评测明细见 [`reports/eval.json`](reports/eval.json)。三个 MiniCPM 模型权重均为 Apache-2.0；依赖许可为 MIT / BSD / Apache-2.0。
-
-> **数据边界**：8 张样张全部来自 Wikimedia Commons 公开图库（丙烷罐阀、德国商铺电闸箱、波兰挂锁等），**没有一张中国餐饮后厨实拍**。87.5% 只说明链路能跑通，不代表现场准确率。
-
-> 这是 **8 张图的小样本试点**，不是统计显著的 benchmark。它故意包含对抗样本：明火、开锁、ON 配电箱、滚动末位水表。它证明的是“链路是通的、失败模式是可见的”，不是“模型已经安全”。
+详细硬件吞吐、内存占用与温升数据见 [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)。
 
 ---
 
-## 已知限制
+## 坦诚说明：能力边界与安全红线
 
-1. **1B 对配电箱开关位置的细粒度判断不可靠。** ON 的配电箱在多次运行中都是 unsure/0.5，尚未出现稳定 pass；系统靠“关键项强制人工确认”兜底。下一步是用 CV 检测断路器手柄位置，而不是让 1B 硬看。
-2. **OCR 末位不可信。** 真实水表末位是滚动位，OCR 原始输出 `0.0562`，归一化为 `0.056`，系统返回 unsure，要求人工确认。表计读数不作为自动计费依据。
-3. **测试设备是 Android 模拟器（API 34, arm64）**，相机是虚拟场景；真实旧手机的摄像头/低光/电量表现仍需真机测试。模拟器是真实 Android 运行时，不是 mock API。
-4. **还没有真实门店试点。** 当前完成度是“可运行 Demo + 模拟器端到端 + 真实图片集评测”；下一步是真实门店试点与手机内推理验证。
-5. **Jev 已接入，但它不是“自动判对”。** 测试卡一致性 **0.98** 自动接受；真实水表 **0.004** 转人工。Jev 的阈值仍需在真实门店校准，不能替代人工。
-6. **模型跑在本地 hub，不在手机里。** Android 端是采集/交互壳；手机内 1B 仍在本项目的路线图上。这样旧手机不需要编译 llama.cpp，但“手机内推理”这一项需要真机补测。
-7. **35B-A3B 不适合本项目的设备。** 端侧包约 16.6GB、≥12GB RAM；16GB M1 和 10 年旧手机都不适合。1B 是刻意选择，不是降级。
+好用的安全工具必须把“不能做什么”写在明处：
+
+1. **它是闭店辅助核验与防抵赖台账工具，绝不替代法定消防与燃气硬件。** 秒级燃气泄漏切断必须靠合规的可燃气体报警器与电磁紧急切断阀；发现异味、明火或电气打火请立即撤离并拨打 **119**。
+2. **为什么关键项坚持「人工复核签字」？** 在评测中，1B 模型对密集配电箱单回路拨杆朝向存在 `unsure` 波动，机械水表末位滚动字轮亦存在抄读不确定性。因此系统将「AI 初审 + 人工目视签字」设为不可绕过的硬约束，不伪造“100% 全自动免责安全”假象。
+3. **样张与现场校准说明**：仓库内置 10 张测试样张由 Wikimedia Commons 开放授权图片（详见 [`data/reference/LICENSES.md`](data/reference/LICENSES.md)）与标准化测试图组成，用于开源可复现验证；真实门店落地建议先采集本店阀门与配电箱基准参考图，并在固定点位使用定时充电保护插座避免旧手机电池长期满电鼓包。
 
 ---
 
-## 原创性与 prior art
+## 与现有方案的差异（Prior Art）
 
-这个方向不是无人区。我们明确列出已有工作，并说明差别：
-
-| 已有工作 | 它做了什么 | 我们的差别 |
+| 参照方案 | 现有做法 | 打烊（Closing Guard）v0.2 的差异化定位 |
 |---|---|---|
-| [家庭视觉助手](https://openbmb.cn/blog/minicpm-spark-program-s1-winners) | 被动监控 + 轻量预筛 + MiniCPM-V + 日报 | 主动引导、逐项核验、异常复查、签字台账；AI 可以拒绝“完成” |
-| [CheckFlow](https://apps.apple.com/cn/app/checkflow-%E9%97%A8%E5%BA%97%E5%B7%A1%E6%A3%80%E6%A3%80%E6%9F%A5%E8%A1%A8/id6787944505) / 问卷星 | 数字检查表 + 拍照留痕 | 模型判断照片内容；不通过不能提交 |
-| 商场“三关一闭”平台 | 传感器 + 云 + 物业逐店检查 + 年费 | 零新增传感器（仍需一台本地主机）、本地、商户自用；旧手机做终端 |
-| [2022 阀门检查专利](https://www.jigao616.com/zhuanlijieshao_34255706.aspx) | 贴标记 + 固定摄像头 + 基准图匹配 | 无标记、手持、多模态、边缘推理 |
-| [福建移动视联网+AI](https://www.cnii.com.cn/gxxww/rmydb/202512/t20251212_702455.html) | 400 万摄像头识别燃气阀门状态 | 运营商/监管级、云、固定视角；我们是小店自用、本地、零布线 |
-| [Sentinel](https://github.com/suzuran0y/cctv-smartphone-ai-monitoring) / OpenClaw / MiniCPM-V-Apps | 旧手机摄像头/通用 Agent/端侧聊天 | 闭店垂直状态机 + 证据链 + 关键项人工确认；不是通用框架 |
-
-**代码从零编写**；只使用 Apache-2.0/MIT 依赖与官方模型权重；样张来源与许可见 [`data/README.md`](data/README.md)；已有作品/专利只作为 prior art 引用，不复制实现。
+| 微信群拍照 / 电子巡检表 | 传图即可提交，无人逐张验真 | **端侧多模态当场审图 + 明火/角度硬阻断**，不合格物理锁死提交键 |
+| 商场综合体三关一闭平台 | 专用传感器施工 + 云平台年费 | **零传感器改造、零云月费、数据不出店**；盘活抽屉里的淘汰旧手机 |
+| 商用云 AI 摄像机 | 按路购买硬件 + 每年云存储/AI 订阅费 | 支持 **单机手持离线 APK** 与 **智能开关关灯触发本地边缘盒** 双形态自由切换 |
+| 通用端侧对话 App (`MiniCPM-V-Apps`) | 通用图文聊天问答 | 面向闭店高价值垂直场景构建 **五防线状态机 + 多模型/CV 融合 + SHA-256 签字存证台账** |
 
 ---
 
-## 安全声明
-
-这是**辅助检查与记录工具**，不替代消防、燃气、市场监管的法定检查，也不构成任何形式的安全保证。
-
-- 模型会出错；所有“未通过/待确认”项必须人工复核并整改。
-- 关键项（燃气阀、配电箱、门锁）即使 AI 判 pass，也必须人工确认才能闭环。
-- 闻到燃气味、发现明火或电气异常，请立即撤离并拨打 **119** / 燃气公司电话，不要依赖本系统。
-- 旧手机长期插电有电池鼓包/过热风险；固定节点请使用定时插座/充电限制，鼓包电池立即停用。
-- 证据保存在本机 `runs/`；请勿上传含顾客人脸/个人信息的照片。
-
----
-
-## 目录
+## 目录结构
 
 ```text
 closing-guard/
-├── server/            # FastAPI hub + agent + CV + 报告
-├── web/               # React/Vite 移动优先 UI
-├── android/           # 极薄 WebView 壳（minSdk 24）
-├── config/checklists/ # 闭店检查表 DSL
-├── data/samples/      # 真实样张 + 合成 OCR 测试卡
-├── scripts/           # 模型下载/启动、eval、Android e2e
-├── tools/             # CDP 客户端、桌面截图/录屏
-├── docs/              # 架构、测试、基准、prior art、安全、视频
-└── reports/           # 可复现评测结果
+├── android/               # 形态 A：纯端侧离线核验 APK（C++ JNI llama.cpp-omni + 3档SIMD + CameraX + 原生PDF）
+├── server/                # 形态 B：门店边缘盒 FastAPI 服务（VLM + OCR + Jev 三模型 + /api/hooks 智能开关触发）
+├── web/                   # React + TypeScript + Vite 督导与巡检前端
+├── config/checklists/     # 多业态闭店检查表 YAML（全量餐饮三关一闭 / 茶饮咖啡 / 经典四项）
+├── data/samples/          # 10 张闭店正负向评测与演练样张（含燃气、给水球阀、电箱、门锁、表计）
+├── scripts/               # 一键模型下载、手机端权重推送、真机/模拟器端到端验证脚本
+├── docs/                  # 双模架构图、华为 P30 Pro 真机截图、基准测试、路线图与安全边界文档
+└── reports/               # 真实模型运行评测原始记录（eval.json / eval.md）
 ```
 
 ---
 
-## 文档
+## 开源许可与致谢
 
-- [架构与判定融合](docs/ARCHITECTURE.md)
-- [测试方法与复现](docs/TESTING.md)
-- [模型基准](docs/BENCHMARKS.md)
-- [Prior art 与原创性边界](docs/PRIOR_ART.md)
-- [安全边界](docs/SAFETY.md)
-- [Context7 文档检索记录](docs/CONTEXT7.md)
-- [路线图](docs/ROADMAP.md)
-
----
-
-## English abstract
-
-**Closing Guard** is a local-first closing-safety agent for small shops. It turns old Android phones into camera/UI terminals, uses **MiniCPM-V 4.7 1B** for semantic state checks, **MiniCPM-OCR 1.0** for meter readings, and **MiniCPM-OCR Jev** for OCR correctness gating, cross-checks with OpenCV (angle + flame), requires human confirmation for every critical item, and produces a hash-chained PDF evidence ledger. All inference is local; no cloud API, no video upload. The repo includes a real end-to-end test against the local models, an Android WebView e2e test, and a small adversarial pilot evaluation.
-
-
----
-
-## License & citation
-
-Apache-2.0. See [`LICENSE`](LICENSE) and [`CITATION.cff`](CITATION.cff).
-
-Model weights are **not** included; download them from ModelScope/OpenBMB under their own licenses. Sample photos are from Wikimedia Commons; see [`data/README.md`](data/README.md).
+- 本项目源代码采用 **Apache-2.0** 许可发布（见 [`LICENSE`](LICENSE) 与 [`CITATION.cff`](CITATION.cff)）。
+- **第三方开源致谢**：Android 端侧 C++ JNI 多模态推理桥接层基于 [`OpenBMB/MiniCPM-V-Apps`](https://github.com/OpenBMB/MiniCPM-V-Apps) 与 [`tc-mb/llama.cpp-omni`](https://github.com/tc-mb/llama.cpp-omni)（MIT License）二次开发适配，完整版权声明见 [`NOTICE`](NOTICE)。
+- 模型权重遵循 OpenBMB 官方模型许可协议（通过 `scripts/download_models.sh` 按需获取，不内置于 Git 仓库）。

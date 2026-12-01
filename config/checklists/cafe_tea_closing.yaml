@@ -1,0 +1,39 @@
+id: cafe_tea_closing
+name: 咖啡茶饮/烘焙门店闭店（净水·萃茶设备·冷链·门锁）
+version: 1
+description: >
+  针对新茶饮、精品咖啡与烘焙小店夜间高频风险定制：重点防范RO净水机夜间水锤爆管泡坏商场吊顶、
+  意式咖啡机/开水器干烧，同时确保鲜奶冷藏柜不断电。
+checkpoints:
+  - id: water_valve
+    name: RO净水机/吧台进水总阀
+    instruction: 对准吧台下RO净水机与制冰机进水球阀，确认手柄垂直水管90°关闭（防夜间水压升高爆管）。
+    method: angle_vlm
+    reference: samples/water_valve_closed.jpg
+    angle:
+      expected: 90
+      tolerance: 15
+    vlm_prompt: |
+      你是茶饮咖啡店闭店巡检员。检查吧台进水球阀是否已转至与管道垂直（90°关闭状态），且快接滤瓶周围无漏水。
+      若球阀手柄与水管平行开启或见漏水，必须返回 fail；看不清返回 unsure。
+    remediation: 请关闭吧台进水总球阀（旋转90°垂直于管道），防止夜间水压波动冲脱快接管水淹门店！
+    critical: true
+
+  - id: power_panel
+    name: 吧台配电箱（断加热·保冷链）
+    instruction: 对准配电箱，确认开水器/咖啡机/烤箱回路已拉闸，鲜奶冷藏柜与监控回路保持常开。
+    method: vlm
+    vlm_prompt: |
+      你是咖啡茶饮店闭店巡检员。判断配电箱非必要发热设备回路是否已拉闸断电（OFF朝下），允许冷藏冷冻与监控回路保留。
+      若多数营业回路仍处于合闸状态返回 fail，看不清返回 unsure。
+    remediation: 请关闭开水器/咖啡机/照明空调回路，核对鲜奶冷柜回路未误关后重拍。
+    critical: true
+
+  - id: door_lock
+    name: 门店玻璃门地锁/卷帘门锁
+    instruction: 对准U型锁、挂锁或地锁扣合处拍照。
+    method: vlm
+    vlm_prompt: |
+      检查门店锁具是否完全扣合锁死。若锁梁未扣入或U型锁虚挂返回 fail，看不清返回 unsure。
+    remediation: 请扣紧U型锁/挂锁并拉拽确认锁死后重拍。
+    critical: true

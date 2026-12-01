@@ -70,6 +70,32 @@ def flame_check(image_bytes: bytes) -> dict[str, Any]:
     }
 
 
+def dark_flame_check(image_bytes: bytes) -> dict[str, Any]:
+    """Night / lights-off stove hotspot detector (grayscale/IR safe).
+
+    After closing lights go off, IR/night cameras lose HSV chroma, but an
+    unextinguished burner or ember remains an intense localized luminance source
+    against a dark background (mean luma < 45 with concentrated >240 pixels).
+    """
+
+    image = decode(image_bytes)
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    mean_luma = float(gray.mean())
+    if mean_luma >= 45.0:
+        return {"suspected": False, "mean_luma": round(mean_luma, 2), "hotspot_ratio": 0.0, "reason": "非暗光场景"}
+
+    bright_mask = cv2.inRange(gray, 240, 255)
+    area = float(gray.shape[0] * gray.shape[1])
+    hotspot_ratio = float(cv2.countNonZero(bright_mask) / area)
+    suspected = 0.0015 < hotspot_ratio < 0.12
+    return {
+        "suspected": suspected,
+        "mean_luma": round(mean_luma, 2),
+        "hotspot_ratio": round(hotspot_ratio, 5),
+        "reason": "暗光背景下检测到局部强光源/疑似余火明火" if suspected else "暗光下未见异常强火点",
+    }
+
+
 def _crop_roi(image: np.ndarray, roi: list[float] | None) -> np.ndarray:
     h, w = image.shape[:2]
     if not roi:
@@ -151,6 +177,13 @@ def valve_geometry(
     tolerance = config.ANCHOR_ANGLE_TOLERANCE if tolerance is None else tolerance
     current = dominant_angle(current_bytes, roi)
     flame = flame_check(current_bytes)
+    dark_flame = dark_flame_check(current_bytes)
+    if dark_flame["suspected"] and not flame["suspected"]:
+        flame = {
+            "suspected": True,
+            "ratio": dark_flame["hotspot_ratio"],
+            "reason": dark_flame["reason"],
+        }
     if not current["ok"]:
         return {
             "ok": False,

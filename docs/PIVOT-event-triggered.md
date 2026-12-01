@@ -1,6 +1,6 @@
 # 事件触发的闭店自动巡检（重定位草案）
 
-> 这是对当前 Demo 的重新定位，不是新代码。目标：把“谁去拍照”这个死结解开。
+> **v0.2.0 已落地实现**：本设计现已转化为可运行生产代码 —— 见 [`server/app/hooks.py`](../server/app/hooks.py)（`POST /api/hooks/trigger` 5 分钟幂等防抖、多点位自动抓拍核验、飞书/企业微信/通用 Webhook 告警分发）、[`server/app/cv.py`](../server/app/cv.py)（`dark_flame_check` 熄灯暗场余火检测）及单元测试 [`server/tests/test_hooks.py`](../server/tests/test_hooks.py)。与「单机纯端侧旧手机 APK（形态 A）」共同构成 **双模闭店架构**。
 
 ## 1. 链路（有闭环）
 

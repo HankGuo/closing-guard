@@ -27,13 +27,10 @@ flowchart TB
     end
 ```
 
-- **No cloud calls.** The only network access is the local HTTP between the
-  phone UI and the hub, and `scripts/download_models.sh` at setup time.
-- The Android app is a thin WebView shell. It supplies camera, screen, speaker,
-  and touch. This is deliberate: old phones do not need to compile llama.cpp,
-  and the same UI works in the emulator/browser.
-- `adb reverse tcp:8000 tcp:8010` maps the device's `localhost:8000` to the
-  hub's `:8010`. `localhost` is a secure context, so `getUserMedia` works.
+- **No cloud calls.** Model inference and evidence storage stay 100% local on the phone (Mode A) or the store LAN hub (Mode B).
+- **Dual-Mode Topology (`v0.2.0`)**:
+  1. **Mode A — Standalone On-Device APK (`MainActivity`)**: Embeds `llama.cpp-omni` via C++ JNI (`libclosingguard_native.so`) with 3-tier runtime ARM64 SIMD dispatch (`libggml-cpu-v86.so` / `libggml-cpu-v82.so` / baseline), CameraX capture + torch, pure-Kotlin `ClosingCvGate` (Laplacian sharpness, HSV/dark-room flame, saturation-weighted ball-valve lever angle), mandatory human sign-off, session SHA-256 chain, and native `PdfDocument` A4 certificate + CSV export.
+  2. **Mode B — Store Edge Hub (`HubWebViewActivity` + `server/`)**: Connects over LAN or `adb reverse tcp:8000 tcp:8010` to FastAPI (`VLM 4.7 1B + OCR 1.0 + OCR-Jev 2B`), supporting smart-switch event triggers via `POST /api/hooks/trigger` (`server/app/hooks.py`) and Feishu/WeCom webhook alerts.
 
 ## Request flow
 

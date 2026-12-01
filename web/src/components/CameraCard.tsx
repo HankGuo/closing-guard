@@ -14,6 +14,7 @@ interface Sample {
 
 const SAMPLE_PREFIX: Record<string, RegExp> = {
   gas_valve: /^gas_(valve|stove)/,
+  water_valve: /^water_valve/,
   power_panel: /^power_panel/,
   door_lock: /^door_/,
   gas_meter: /^(gas_meter|water_meter)/,
