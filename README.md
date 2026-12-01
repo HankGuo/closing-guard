@@ -104,7 +104,7 @@
 ### 4. 会话级 SHA-256 防篡改哈希链（改 1 字节原图即整链爆红）
 每张取证原图入库即计算 `image_sha256`，并与前序证据串联：
 $$H_i = \text{SHA256}\Big(H_{i-1} \;\|\; \text{SHA256}\big(\text{canonical\_json}(\text{id}, \text{img\_sha256}, \text{captured\_at}, \text{verdict}, \text{reason})\big)\Big)$$
-无论是手机单机版导出的 PDF 台账，还是边缘盒的 `/api/verify/{session_id}` 接口，事后只要有人替换旧照片或涂改时间，哈希链校验立即返回 `INVALID`（已在真机 `ClosingOnDeviceInstrumentationTest` 中通过单字节翻转防篡改自动化测试）。
+无论是手机单机版导出的 PDF 台账，还是边缘盒的 `/api/verify/{session_id}` 接口，事后只要有人替换旧照片或涂改时间，哈希链校验立即返回 `INVALID`（已分别在 `ClosingEngineUnitTest`、服务端 `test_chain.py` 单测中验证字段篡改拦截，并在华为 P30 Pro 真机端到端跑通全链路 `chain_valid: true` 封存）。
 
 ---
 
