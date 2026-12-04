@@ -1,0 +1,58 @@
+# Runtime dependencies — pinned to the exact versions verified by CI.
+#
+# Why this file exists
+# --------------------
+# `requirements.txt` uses lower bounds only (`fastapi>=0.115`), which makes CI
+# non-reproducible: a new upstream release can break the build without any
+# change in this repository.
+#
+# That is not hypothetical. On 2026-12-04 the `closing-guard` CI failed with:
+#
+#   TypeError: get_logger() takes 1 positional argument but 3 positional
+#   arguments (and 1 keyword-only argument) were given
+#
+# raised from `fastapi/telemetry/_asgi.py`. FastAPI 0.165.1 hard-depends on
+# `opentelemetry-api` and calls the 4-argument `_logs.get_logger(...)` API.
+# The release that CI happened to resolve (`opentelemetry-api 1.46.0`) changed
+# that signature, so the test suite broke on an unmodified checkout.
+#
+# This lock file pins the combination that was actually executed and passed:
+#   - 10 passed, 1 deselected  (pytest -q server/tests -m "not e2e")
+#   - ruff check server/app server/tests scripts tools  -> clean
+#
+# Regenerate with:
+#   pip install -r server/requirements-dev.txt
+#   pip list --format=freeze > server/requirements-lock.txt
+#
+# Update deliberately, and re-run the test suite locally before merging.
+
+# --- web framework ---
+fastapi==0.165.1
+starlette==1.10.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+anyio==4.16.0
+
+# --- OpenTelemetry (pulled in by fastapi; pinned because of the
+#     get_logger() signature change described above) ---
+opentelemetry-api==1.45.3
+
+# --- request handling ---
+httpx==0.29.0
+python-multipart==0.0.34
+PyYAML==6.0.4
+watchfiles==1.3.0
+
+# --- imaging / documents ---
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+weasyprint==70.0
+qrcode[pil]==8.2
+Jinja2==3.1.6
+pypdfium2==5.15.2
+
+# --- test & lint toolchain ---
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.17.6

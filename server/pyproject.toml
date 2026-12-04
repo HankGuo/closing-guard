@@ -32,6 +32,9 @@ select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Pin the asyncio fixture loop scope explicitly; otherwise pytest-asyncio
+# emits a deprecation warning and the default may change between releases.
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "e2e: real end-to-end tests that require live MiniCPM model servers",
   "unit: fast tests that do not require model servers",
