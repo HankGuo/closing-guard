@@ -27,9 +27,18 @@
 #
 # Regenerate (on Python 3.11, otherwise you will pin wheels that do not
 # exist for the CI interpreter):
+#
 #   python3.11 -m venv .venv && . .venv/bin/activate
 #   pip install -r server/requirements-dev.txt
-#   pip list --format=freeze > server/requirements-lock.txt
+#   pip list --format=freeze > /tmp/full-freeze.txt
+#
+# This file deliberately pins the DIRECT dependencies plus the one transitive
+# dependency that actually broke the build (opentelemetry-api). It is not a
+# full `pip freeze`: a full freeze would pin every transitive wheel, which
+# breaks as soon as one of them publishes a release that no longer builds on
+# the CI interpreter. If you do want a full freeze, use /tmp/full-freeze.txt
+# from the command above — but then also pin the interpreter, and expect to
+# regenerate on every upstream release.
 #
 # Update deliberately, and re-run the test suite on Python 3.11 before
 # merging.
