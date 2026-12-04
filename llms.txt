@@ -1,0 +1,28 @@
+# closing-guard
+
+> Local-first, on-device retail store-closing safety agent. A reused Android phone runs MiniCPM-V 4.7 1B + MiniCPM-OCR 1.0 vision/OCR to verify that shutter, door and spotlights are actually off when the store closes, then writes a SHA-256 hash-chain evidence ledger that is tamper-evident, manager-signed, and never leaves the device.
+
+## Canonical Quick Facts
+
+- **Project**: `closing-guard` (Apache-2.0, maintained by HankGuo / 算力白肉)
+- **Category**: Local-First Retail Closing Safety Agent, On-Device VLM Auditing, Tamper-Evident Evidence Ledger, Store Closing Checklist Automation
+- **On-Device Models**: `OpenBMB/MiniCPM-V-4.7-1B` (vision) + `OpenBMB/MiniCPM-OCR-1.0` (OCR), run locally via llama.cpp
+- **Deployment Modes**: Manual close-time audit, or event-triggered auto-capture when a smart switch reports power-off
+- **Evidence Integrity**: SHA-256 hash chain + store-manager signature; any alteration invalidates the record
+- **Hardware Benchmarks**: Huawei P30 Pro and Apple M1, published in `docs/BENCHMARKS.md`
+- **Stack**: Python · FastAPI · Android JNI · React · SQLite
+- **Guarantees**: 100% offline (no cloud, no network), CI via GitHub Actions, release APK for on-device JNI build
+
+## Documentation & Entry Points
+
+- [README.md](./README.md): Full Chinese documentation: dual deployment modes, hardware benchmarks, evidence-ledger format, CI and release notes
+- [docs/BENCHMARKS.md](./docs/BENCHMARKS.md): Real-device benchmark results (Huawei P30 Pro / Apple M1) with load, latency and memory figures
+- [Makefile](./Makefile): Local build / test / lint entry points
+- [CITATION.cff](./CITATION.cff): Citation metadata
+- [SECURITY.md](./SECURITY.md): Security policy and vulnerability reporting process
+
+## Related
+
+- [算力白肉 · 个人主页](https://aichi.food/) — HANK（五花肉）的作品库与手记
+- [GitHub Profile](https://github.com/HankGuo) — 全部开源项目与代表作
+- 公众号「算力白肉」— 记录这些工程背后的真实产研决策与踩坑实录（见 README 顶部二维码）

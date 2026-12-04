@@ -5,6 +5,28 @@
   <sub>OpenBMB MiniCPM 端侧多模态实战 · 支持「一部旧手机纯离线单机跑通」与「智能开关关灯自动抓拍告警」双模部署</sub>
 </p>
 
+
+### English Summary
+
+**Closing Guard** is a **local-first, on-device retail store-closing safety agent**. A reused Android phone
+runs a vision + OCR stack (`MiniCPM-V 4.7 1B` + `MiniCPM-OCR 1.0`) to verify that the shutter, door and
+spotlights are actually off when the store closes — then writes a **SHA-256 hash-chain evidence ledger** that
+is tamper-evident, signed by the store manager, and never leaves the device.
+
+- **100% offline** — no cloud, no network dependency, works in a dead-store / no-signal shop
+- **Two deployment modes** — manual close-time audit, or event-triggered auto capture on smart-switch power-off
+- **Tamper-evident evidence** — hash chain + manager signature; altering any entry invalidates the record
+- **Real hardware benchmarks** — Huawei P30 Pro and Apple M1, published in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)
+- **Stack** — Python · FastAPI · Android JNI · React · MiniCPM-V · MiniCPM-OCR
+
+> Keywords: `store closing safety` · `retail security agent` · `tamper-evident audit log` · `on-device VLM`
+> `local-first AI` · `shop closing checklist automation` · `offline computer vision` · `SHA-256 hash chain`
+
+<p align="center">
+  <img src="./assets/wechat_qr.jpg" alt="公众号「算力白肉」二维码" width="150"/>
+  <br/>
+  <sub>📮 <b>公众号「算力白肉」</b> —— 记录这些工程背后的真实产研决策与踩坑实录 · 微信扫一扫关注</sub>
+</p>
 <p align="center">
   <a href="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml"><img src="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"/></a>
