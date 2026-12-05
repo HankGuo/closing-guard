@@ -20,7 +20,9 @@ is tamper-evident, signed by the store manager, and never leaves the device.
 - **Stack** — Python · FastAPI · Android JNI · React · MiniCPM-V · MiniCPM-OCR
 
 > Keywords: `store closing safety` · `retail security agent` · `tamper-evident audit log` · `on-device VLM`
-> `local-first AI` · `shop closing checklist automation` · `offline computer vision` · `SHA-256 hash chain`
+> `local-first AI` · `shop closing checklist automation` · `offline computer vision` · `SHA-256 hash chain` ·
+> `MiniCPM-V 4.7 1B` · `MiniCPM-OCR 1.0` · `MiniCPM-OCR-Jev` · `OpenBMB MiniCPM` · `on-device MiniCPM` ·
+> `edge VLM` · `OpenBMB` · `llama.cpp on-device` · `Android computer vision`
 
 <p align="center">
   <a href="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml"><img src="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
