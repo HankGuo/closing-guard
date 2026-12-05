@@ -23,11 +23,6 @@ is tamper-evident, signed by the store manager, and never leaves the device.
 > `local-first AI` · `shop closing checklist automation` · `offline computer vision` · `SHA-256 hash chain`
 
 <p align="center">
-  <img src="./assets/wechat_qr.jpg" alt="公众号「算力白肉」二维码" width="150"/>
-  <br/>
-  <sub>📮 <b>公众号「算力白肉」</b> —— 记录这些工程背后的真实产研决策与踩坑实录 · 微信扫一扫关注</sub>
-</p>
-<p align="center">
   <a href="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml"><img src="https://github.com/HankGuo/closing-guard/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"/></a>
   <a href="android/"><img src="https://img.shields.io/badge/Android_APK-v0.2.0_On--Device_JNI-10b981.svg" alt="Android On-Device"/></a>
@@ -233,3 +228,14 @@ closing-guard/
 - 本项目源代码采用 **Apache-2.0** 许可发布（见 [`LICENSE`](LICENSE) 与 [`CITATION.cff`](CITATION.cff)）。
 - **第三方开源致谢**：Android 端侧 C++ JNI 多模态推理桥接层基于 [`OpenBMB/MiniCPM-V-Apps`](https://github.com/OpenBMB/MiniCPM-V-Apps) 与 [`tc-mb/llama.cpp-omni`](https://github.com/tc-mb/llama.cpp-omni)（MIT License）二次开发适配，完整版权声明见 [`NOTICE`](NOTICE)。
 - 模型权重遵循 OpenBMB 官方模型许可协议（通过 `scripts/download_models.sh` 按需获取，不内置于 Git 仓库）。
+
+<details>
+<summary><sub>微信公众号 · 扫码关注「算力白肉」</sub></summary>
+
+<p align="center">
+  <img src="./assets/wechat_qr.jpg" alt="公众号「算力白肉」二维码" width="150"/>
+  <br/>
+  <sub>真实产研实录 · 不写 AI 味文章 —— 这些工程背后的取舍、踩坑与实测数据</sub>
+</p>
+
+</details>
