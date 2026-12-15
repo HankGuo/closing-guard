@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import agent, config, db, hooks, jev, llama, ocr, report
+from . import agent, config, db, handovers, hooks, jev, llama, ocr, report
 from .checklists import list_checklists
 from .schemas import ConfirmRequest, SessionCreate, SessionOut
 
@@ -30,6 +30,7 @@ app.add_middleware(
 )
 
 db.init_db()
+app.include_router(handovers.router)
 
 
 @app.get("/api/health")

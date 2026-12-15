@@ -58,3 +58,41 @@ export interface Health {
   version: string;
   models: Record<string, { name: string; ok: boolean }>;
 }
+
+export interface HandoverIssue {
+  checkpoint_id: string;
+  name: string;
+  critical: boolean;
+  next_action: "capture" | "retake" | "review";
+  reason: string;
+  evidence_id: string | null;
+  captured_at: string | null;
+}
+
+export interface HandoverSession {
+  session_id: string;
+  store_name: string;
+  checklist_name: string;
+  created_at: string;
+  session_status: string;
+  issues: HandoverIssue[];
+  configuration_missing: boolean;
+  latest_recipient: string | null;
+  waiting_ack: boolean;
+}
+
+export interface HandoverRecord {
+  id: string;
+  sender: string;
+  recipient: string;
+  note: string;
+  created_at: string;
+  issues: HandoverIssue[];
+  acknowledged_by: string | null;
+  acknowledged_at: string | null;
+}
+
+export interface HandoverDetail {
+  current: HandoverSession;
+  history: HandoverRecord[];
+}

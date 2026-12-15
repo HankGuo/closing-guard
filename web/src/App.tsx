@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import About from "./pages/About";
+import { HandoverBoard, HandoverPage } from "./pages/Handover";
 import Home from "./pages/Home";
 import ReportPage from "./pages/Report";
 import SessionPage from "./pages/Session";
@@ -13,6 +14,8 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="session/:id" element={<SessionPage />} />
+          <Route path="handover" element={<HandoverBoard />} />
+          <Route path="handover/:id" element={<HandoverPage />} />
           <Route path="report/:id" element={<ReportPage />} />
           <Route path="verify/:id" element={<VerifyPage />} />
           <Route path="about" element={<About />} />

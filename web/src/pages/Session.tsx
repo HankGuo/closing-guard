@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import CameraCard from "../components/CameraCard";
 import VerdictBadge from "../components/VerdictBadge";
@@ -13,6 +13,8 @@ function fmt(ts: string | null | undefined) {
 export default function SessionPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const targetCheckpoint = query.get("checkpoint") || "";
   const [session, setSession] = useState<Session | null>(null);
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,6 +28,7 @@ export default function SessionPage() {
       setSession(data);
       setSelected((prev) => {
         if (prev && data.checkpoints.some((c) => c.config.id === prev)) return prev;
+        if (data.checkpoints.some((c) => c.config.id === targetCheckpoint)) return targetCheckpoint;
         const next = data.checkpoints.find((c) => c.status !== "confirmed" && (c.status !== "pass" || c.config.critical));
         return next?.config.id ?? data.checkpoints[0]?.config.id ?? "";
       });
@@ -35,11 +38,12 @@ export default function SessionPage() {
   }
 
   useEffect(() => {
+    setSelected(targetCheckpoint);
     load();
     const timer = window.setInterval(load, 8000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, targetCheckpoint]);
 
   const current: CheckpointState | undefined = useMemo(
     () => session?.checkpoints.find((c) => c.config.id === selected) ?? session?.checkpoints[0],
@@ -116,6 +120,7 @@ export default function SessionPage() {
           </div>
         </div>
         <div className="row">
+          <Link className="btn btn-ghost" to={`/handover/${session.id}`}>班次交接</Link>
           {session.status === "completed" ? (
             <button className="btn btn-primary" onClick={() => navigate(`/report/${session.id}`)}>查看台账</button>
           ) : (

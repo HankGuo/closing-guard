@@ -96,6 +96,22 @@ def init_db() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_hook_dedup
                 ON hook_runs(store_id, event, received_at DESC);
+
+            CREATE INDEX IF NOT EXISTS idx_sessions_status_created
+                ON sessions(status, created_at, id);
+            CREATE TABLE IF NOT EXISTS shift_handovers (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                sender TEXT NOT NULL,
+                recipient TEXT NOT NULL,
+                note TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                issues_json TEXT NOT NULL,
+                acknowledged_by TEXT,
+                acknowledged_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_handovers_session ON shift_handovers(session_id);
+
             """
         )
 

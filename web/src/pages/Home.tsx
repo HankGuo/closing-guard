@@ -71,7 +71,7 @@ export default function Home() {
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#start">开始一次闭店检查</a>
-            <button className="btn btn-ghost" onClick={() => navigate("/about")}>了解它怎么工作</button>
+            <button className="btn btn-ghost" onClick={() => navigate("/handover")}>查看未完成的交接</button>
           </div>
           <div className="stats">
             <div className="stat"><b>0 元</b><span>存量旧手机利旧</span></div>
@@ -173,7 +173,7 @@ export default function Home() {
         <div className="card feature">
           <div className="icon">⛓</div>
           <h3>一份能复核的台账</h3>
-          <p>每张照片、每条结论、每次人工确认都写入哈希链；扫码即可复核，照片被换过就会露馅。</p>
+          <p>照片与判定字段可以复算校验。人工动作和交接备注单独记录，不是密码学签名。</p>
         </div>
       </div>
 

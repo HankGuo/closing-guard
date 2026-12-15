@@ -1,4 +1,4 @@
-import type { Health, Session } from "./types";
+import type { HandoverDetail, HandoverRecord, HandoverSession, Health, Session } from "./types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -6,7 +6,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     let detail = res.statusText;
     try {
       const body = await res.json();
-      detail = body.detail || detail;
+      detail = typeof body.detail === "string" ? body.detail : detail;
     } catch {
       /* ignore */
     }
@@ -44,6 +44,19 @@ export const api = {
     }),
   complete: (id: string) =>
     request<Session>(`/api/sessions/${id}/complete`, { method: "POST" }),
+  handoverBoard: (offset: number) =>
+    request<{ sessions: HandoverSession[]; has_next: boolean }>(`/api/handovers?offset=${offset}`),
+  handover: (id: string) => request<HandoverDetail>(`/api/sessions/${id}/handover`),
+  handoverCreate: (id: string, payload: {
+    sender: string; recipient: string; note: string; previous_handover_id: string | null;
+  }) => request<HandoverRecord>(`/api/sessions/${id}/handover`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  }),
+  handoverAck: (id: string, recordId: string, acknowledgedBy: string) =>
+    request<HandoverRecord>(`/api/sessions/${id}/handover/${recordId}/ack`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acknowledged_by: acknowledgedBy }),
+    }),
   verify: (id: string) =>
     request<{ valid: boolean; count: number; chain_hash: string; matches_session: boolean }>(
       `/api/verify/${id}`,

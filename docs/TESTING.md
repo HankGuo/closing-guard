@@ -7,6 +7,9 @@
   on POSIX with real Uvicorn processes, HTTP, SQLite, a blank image, a sample
   photo and real output files. A local fixture supplies only the vision response;
   no live model, notification or physical switch is tested there.
+- The [shift handover pilot](SHIFT-HANDOVER.md) adds HTTP and Chromium coverage
+  for unclosed work, assignment, restart, acknowledgment and unchanged report gates.
+  Run it explicitly with `CG_BROWSER_PATH` after building the Web app.
 - **No mocked camera.** The Android camera test uses the emulator's real
   `getUserMedia` path; the desktop demo uses Chromium's fake camera device fed a
   real valve photo.

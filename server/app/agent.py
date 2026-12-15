@@ -21,6 +21,27 @@ from .schemas import (
 MAX_IMAGE_EDGE = 1600
 
 
+def checkpoint_blocker(
+    checkpoint: CheckpointConfig, evidence: dict[str, Any] | None,
+) -> tuple[str, str] | None:
+    """Same decision for shift handovers and sealing. Confirmation is not a retake."""
+    if not evidence:
+        return "capture", "未检查"
+    if evidence["verdict"] == "fail":
+        return "retake", "判定未通过，需重拍后再完成"
+    if evidence["human_action"] == "reject":
+        return "retake", "人工驳回，需重拍"
+    if evidence["quality"] and not evidence["quality"]["ok"]:
+        return "retake", "画质不合格，需重拍"
+    if evidence["human_action"] in {"confirm", "resolved"}:
+        return None
+    if evidence["verdict"] == "unsure":
+        return "review", "不确定，需人工确认或重拍"
+    if checkpoint.critical:
+        return "review", "关键项 AI 通过，但仍需人工确认"
+    return None
+
+
 def _prepare_image(image_bytes: bytes) -> bytes:
     """Normalise to RGB JPEG, cap the long edge, and strip EXIF."""
 
@@ -338,27 +359,9 @@ def _review_for_completion(session_id: str) -> str:
         raise ValueError("checklist has no checkpoints")
     unresolved: list[str] = []
     for checkpoint in checklist.checkpoints:
-        latest = db.latest_evidence(session_id, checkpoint.id)
-        if not latest:
-            unresolved.append(f"{checkpoint.name}：未检查")
-            continue
-        if latest["verdict"] == "fail":
-            unresolved.append(f"{checkpoint.name}：判定未通过，需重拍后再完成")
-        elif latest["human_action"] == "reject":
-            unresolved.append(f"{checkpoint.name}：人工驳回，需重拍")
-        elif latest["quality"] and not latest["quality"]["ok"]:
-            unresolved.append(f"{checkpoint.name}：画质不合格，需重拍")
-        elif latest["verdict"] == "unsure" and latest["human_action"] not in {
-            "confirm",
-            "resolved",
-        }:
-            unresolved.append(f"{checkpoint.name}：{latest['verdict']} 未人工确认")
-        elif (
-            checkpoint.critical
-            and latest["verdict"] == "pass"
-            and latest["human_action"] not in {"confirm", "resolved"}
-        ):
-            unresolved.append(f"{checkpoint.name}：关键项 AI 通过，但仍需人工确认")
+        blocker = checkpoint_blocker(checkpoint, db.latest_evidence(session_id, checkpoint.id))
+        if blocker:
+            unresolved.append(f"{checkpoint.name}：{blocker[1]}")
     if unresolved:
         raise ValueError("存在未闭环项：" + "；".join(unresolved))
 
