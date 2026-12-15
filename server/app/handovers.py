@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -13,6 +14,7 @@ from yaml import YAMLError
 
 from . import agent, config, db
 from .checklists import load_checklist
+from .schemas import ChecklistConfig
 
 router = APIRouter(prefix="/api", tags=["shift handovers"])
 
@@ -37,6 +39,7 @@ class SessionIssues(BaseModel):
     configuration_missing: bool = False
     latest_recipient: str | None = None
     waiting_ack: bool = False
+    revision: str = ""
 
 
 class ShiftHandover(BaseModel):
@@ -96,6 +99,61 @@ def _record(row: sqlite3.Row) -> ShiftHandover:
 
 
 def _issues(conn: sqlite3.Connection, session: sqlite3.Row, latest: sqlite3.Row | None) -> SessionIssues:
+    return _snapshot(conn, [session], {session["id"]: latest})[0]
+
+
+def _snapshot(
+    conn: sqlite3.Connection, sessions: list[sqlite3.Row], handovers: dict[str, sqlite3.Row | None] | None = None,
+) -> list[SessionIssues]:
+    """One bounded snapshot under the caller's transaction; no cross-request cache."""
+    if not sessions:
+        return []
+    ids = [row["id"] for row in sessions]
+    bind = ",".join("?" for _ in ids)
+    if handovers is None:
+        rows = conn.execute(
+            f"""SELECT id, session_id, recipient, acknowledged_at FROM shift_handovers
+                WHERE rowid IN (
+                    SELECT MAX(rowid) FROM shift_handovers WHERE session_id IN ({bind}) GROUP BY session_id
+                )""",
+            ids,
+        )
+        handovers = {r["session_id"]: r for r in rows}
+    evidence = {sid: {} for sid in ids}
+    rows = conn.execute(
+        f"""SELECT * FROM (
+            SELECT id,session_id,checkpoint_id,captured_at,quality_json,human_action,verdict,image_path,
+                   row_number() OVER (
+                       PARTITION BY session_id, checkpoint_id ORDER BY captured_at DESC, rowid DESC
+                   ) AS rank
+            FROM evidence WHERE session_id IN ({bind})
+        ) WHERE rank = 1""",
+        ids,
+    )
+    for row in rows:
+        evidence[row["session_id"]][row["checkpoint_id"]] = db._evidence_row(row)
+    configs: dict[str, ChecklistConfig | None] = {}
+    result = []
+    for session in sessions:
+        key, sid = session["checklist_id"], session["id"]
+        if key not in configs:
+            try:
+                configs[key] = load_checklist(key)
+            except (OSError, ValueError, YAMLError):
+                configs[key] = None
+        latest = handovers.get(sid)
+        current = _project(session, latest, configs[key], evidence[sid])
+        # A change detector, not a signature. Include completed checkpoints too.
+        token = [current.model_dump(), key, latest["id"] if latest else None,
+                 sorted((k, v["id"], v["human_action"], v["verdict"]) for k, v in evidence[sid].items())]
+        current.revision = hashlib.sha256(json.dumps(token, sort_keys=True).encode()).hexdigest()
+        result.append(current)
+    return result
+
+
+def _project(
+    session: sqlite3.Row, latest: sqlite3.Row | None, checklist: ChecklistConfig | None, evidence: dict,
+) -> SessionIssues:
     out = SessionIssues(
         session_id=session["id"], store_name=session["store_name"],
         checklist_name=session["checklist_id"], created_at=session["created_at"],
@@ -103,26 +161,12 @@ def _issues(conn: sqlite3.Connection, session: sqlite3.Row, latest: sqlite3.Row 
         latest_recipient=latest["recipient"] if latest else None,
         waiting_ack=bool(latest and not latest["acknowledged_at"] and session["status"] == "open"),
     )
-    try:
-        checklist = load_checklist(session["checklist_id"])
-    except (OSError, ValueError, YAMLError):
+    if not checklist or not checklist.checkpoints:
         out.configuration_missing = True
         return out
     out.checklist_name = checklist.name
-    if not checklist.checkpoints:
-        out.configuration_missing = True
     if session["status"] != "open":
         return out
-    rows = conn.execute(
-        """
-        SELECT * FROM (
-            SELECT *, row_number() OVER (PARTITION BY checkpoint_id ORDER BY captured_at DESC, rowid DESC) AS rank
-            FROM evidence WHERE session_id = ?
-        ) WHERE rank = 1
-        """,
-        (session["id"],),
-    ).fetchall()
-    evidence = {row["checkpoint_id"]: db._evidence_row(row) for row in rows}
     for cp in checklist.checkpoints:
         latest_image = evidence.get(cp.id)
         blocker = agent.checkpoint_blocker(cp, latest_image)
@@ -155,11 +199,59 @@ def board(
             "SELECT * FROM sessions WHERE status='open' ORDER BY created_at, id LIMIT ? OFFSET ?",
             (limit + 1, offset),
         ).fetchall()
-        sessions = []
-        for row in rows[:limit]:
-            latest = _latest(conn, row["id"])
-            sessions.append(_issues(conn, row, latest[0] if latest else None))
+        sessions = _snapshot(conn, rows[:limit])
     return Board(sessions=sessions, has_next=len(rows) > limit)
+
+
+class Selection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    session_id: str = Field(min_length=1, max_length=64)
+    revision: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class BatchRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    sender: str = Field(min_length=1, max_length=60)
+    recipient: str = Field(min_length=1, max_length=60)
+    note: str = Field(min_length=1, max_length=600)
+    items: list[Selection] = Field(min_length=1, max_length=20)
+
+
+class BatchResult(BaseModel):
+    assigned: int
+
+
+def _insert(conn: sqlite3.Connection, session: SessionIssues, payload: HandoverRequest | BatchRequest) -> None:
+    snapshot = [issue.model_dump(mode="json") for issue in session.issues]
+    conn.execute(
+        "INSERT INTO shift_handovers (id, session_id, sender, recipient, note, created_at, issues_json)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (db.new_id("hand"), session.session_id, payload.sender, payload.recipient, payload.note,
+         db.now_iso(), json.dumps(snapshot, ensure_ascii=False)),
+    )
+
+
+@router.post("/handovers/assign", response_model=BatchResult, status_code=201)
+def assign(payload: BatchRequest) -> BatchResult:
+    """Record first handovers atomically; never overwrite a previous assignment."""
+    ids = {item.session_id: item.revision for item in payload.items}
+    if len(ids) != len(payload.items) or payload.sender.casefold() == payload.recipient.casefold():
+        raise HTTPException(422, "请勿重复选择巡检，交班人与接手人须不同")
+    with db.get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        bind = ",".join("?" for _ in ids)
+        rows = conn.execute(f"SELECT * FROM sessions WHERE id IN ({bind})", list(ids)).fetchall()
+        if len(rows) != len(ids) or len({row["store_name"] for row in rows}) != 1:
+            raise HTTPException(409, "请只选同一门店的在库巡检，刷新后重试")
+        sessions = _snapshot(conn, rows)
+        for session in sessions:
+            if (session.session_status != "open" or session.latest_recipient is not None
+                    or not session.issues or session.configuration_missing
+                    or session.revision != ids[session.session_id]):
+                raise HTTPException(409, "巡检或交接已变化，本批未写入。请刷新后重新选择")
+        for session in sessions:
+            _insert(conn, session, payload)
+    return BatchResult(assigned=len(sessions))
 
 
 @router.get("/sessions/{session_id}/handover", response_model=Detail)
@@ -188,14 +280,7 @@ def create(session_id: str, payload: HandoverRequest) -> ShiftHandover:
         if (latest["id"] if latest else None) != payload.previous_handover_id:
             raise HTTPException(409, "已有更新的交接记录，请刷新后重试")
         current = _issues(conn, session, latest)
-        snapshot = [issue.model_dump(mode="json") for issue in current.issues]
-        row_id = db.new_id("hand")
-        conn.execute(
-            "INSERT INTO shift_handovers (id, session_id, sender, recipient, note, created_at, issues_json)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (row_id, session_id, payload.sender, payload.recipient, payload.note,
-             db.now_iso(), json.dumps(snapshot, ensure_ascii=False)),
-        )
+        _insert(conn, current, payload)
         return _record(_latest(conn, session_id)[0])
 
 

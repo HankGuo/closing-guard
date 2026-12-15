@@ -6,6 +6,10 @@
 </p>
 
 
+### 多个工位，交班只填一次
+
+在 Hub 的「交接看板」筛出有关键待办的巡检，选择同店尚未指派的检查单，核对待办后一次交给下一班。若已有同事提交或待办有变化，整批退回，不会覆盖接手人。签收、现场核验和完成仍逐单进行。见[交接流程和复验步骤](docs/SHIFT-HANDOVER.md)。
+
 ### English Summary
 
 **Closing Guard** is a local-first assistant for a human-run closing checklist.
@@ -15,6 +19,7 @@ capture, a sign-off or proof of safety. Capture evidence and have a person revie
 critical items before generating a report.
 
 - **Local by default** — local models and SQLite on the hub; an external notification service is optional.
+- **Shift queue** — filter open checks and assign up to 20 unclaimed sessions of the same named shop at once. A stale selection rejects the whole batch. Review and acknowledgment stay individual.
 - **Recovery** — the hub keeps tasks and hook deduplication in SQLite across process restarts.
 - **Evidence integrity** — the chain checks normalized photos and selected fields, not a cryptographic manager signature.
 - **Real hardware benchmarks** — Huawei P30 Pro and Apple M1, published in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)

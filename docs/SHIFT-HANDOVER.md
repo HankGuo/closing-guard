@@ -44,3 +44,23 @@ CG_BROWSER_PATH=/path/to/chromium .venv/bin/python -m pytest -q server/tests/tes
 
 HTTP 与浏览器测试使用真实 Uvicorn、SQLite、Chromium UI、图片上传、人工复核和 PDF；
 仅视觉模型用本机固定响应。没有测试真实门店、真实权重、物理开关或安卓。
+
+## 多工位怎样一次交给下一班
+
+**范围是本机 Hub、本页、同一店名。** 打开交接看板，以店名、接手标签、编号或检查表名缩小范围，点「关键项未清」或「需重拍」。点待办可直达对应检查点。统计只针对本页搜索结果（每页 20 单），不是全店汇总；一单可出现在多个筛选中。下页、刷新或换筛选会清掉选择，交班备注只在提交后存入 SQLite。
+
+1. 「可交接」只选同店名、尚未指派、有待办、配置可读取的检查单。请确保本机不同门店的名称不同；名称不是租户边界或门店身份。
+2. 核对单数、待办数和关键项数量，填一次交班人、接手人与共同备注。写入各自独立历史，不复制照片。需要不同备注或改派时，逐单打开。
+3. 若有人抢先提交、出现新证据或待办变化，整批回退。刷新后重新选；网络中断也先刷新确认已写入哪些记录。仍要通知接手人并让对方逐单签收。
+4. 在「等签收」按接手标签查找，核对现场再复查。**没有批量签收、批量确认或自动放行**。
+
+**接口。** 同一事务读取检查、最新交接和最新证据，清单仅在请求内复用。GET /api/handovers 在每个 session 中返回 revision（检测所展示状态变化，非密码、签名或证据完整性校验）。POST /api/handovers/assign 接收 sender、recipient、note 和 1–20 个 items（各含 session_id 和 revision）。使用 SQLite 写事务重读条件，201 返回 assigned 数量，409 代表整批冲突，422 代表请求无效。文件系统检查并非数据库事务的一部分，若同步修改了配置或照片文件请另行复核。
+
+**基准。** 原版 abc0267 的 20 单同清单、无照片样本需要 41 次 SELECT 和 20 次 YAML 读取；此版仅 3 次 SELECT、1 次 YAML。用下面脚本测量本机函数（预热 2 次，取 10 次中位数），不含网络、模型、浏览器渲染或实际门店数据。执行前先完成 Hub 依赖安装及 Web 构建：
+
+```sh
+.venv/bin/python scripts/bench_shift_queue.py
+CG_BROWSER_PATH=/path/to/chromium .venv/bin/python -m pytest -q server/tests/test_shift_queue.py
+```
+
+[餐厅经营者对开班、交接、照片和负责人需求的讨论](https://www.reddit.com/r/restaurantowners/comments/1aj7a0n/checklists/)是场景来源；[GitLab 的换班交接](https://handbook.gitlab.com/handbook/engineering/development/sec/oncall/handoff-and-continuity/)和 [SafetyCulture 的行动分派](https://help.safetyculture.com/005315)只是可参考的工作方式，不是本项目的客户或效果证明。

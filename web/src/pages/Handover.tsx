@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ShiftQueue } from "./ShiftQueue";
 import { api } from "../api";
 import type { HandoverDetail, HandoverIssue, HandoverSession } from "../types";
 
@@ -12,6 +13,7 @@ const action = {
 const fmt = (value: string) => new Date(value).toLocaleString();
 
 export function HandoverBoard() {
+  const [notice, setNotice] = useState("");
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ sessions: HandoverSession[]; has_next: boolean } | null>(null);
   const [revision, setRevision] = useState(0);
@@ -34,27 +36,19 @@ export function HandoverBoard() {
   return <section className="stack">
     <div className="row between wrap">
       <h1>交接看板</h1>
-      <button className="btn btn-ghost" onClick={() => setRevision((n) => n + 1)}>刷新</button>
+      <button className="btn btn-ghost" onClick={() => { setData(null); setNotice(""); setRevision((n) => n + 1); }}>刷新</button>
     </div>
     <p className="muted">先处理最早未结束的巡检。交接签收只表示已收到待办，不表示通过。</p>
     {error && <p role="alert">无法加载看板：{error}</p>}
     {!data && !error && <p role="status">正在加载……</p>}
     {data && data.sessions.length === 0 && <p>本页没有未结束的检查。</p>}
-    {data && data.sessions.map((s) => <article key={s.session_id} className="card pad stack" aria-label={s.store_name}>
-      <div className="row between wrap">
-        <div>
-          <h2>{s.store_name}</h2>
-          <p className="small muted">{s.checklist_name} · {fmt(s.created_at)}</p>
-        </div>
-        <Link className="btn btn-primary" to={`/handover/${s.session_id}`}>打开交接</Link>
-      </div>
-      {s.configuration_missing ? <p>检查表缺失或为空，请联系管理员恢复配置。</p>
-        : <p>{s.issues.length ? `仍有 ${s.issues.length} 项待办` : "目前无逐项待办，尚未封存"}</p>}
-      {s.latest_recipient && <p className="small muted">接手人：{s.latest_recipient} · {s.waiting_ack ? "待签收" : "已签收"}</p>}
-      {s.issues.length > 0 && <ul>{s.issues.map((issue) => <li key={issue.checkpoint_id}>
-        {issue.name} · {action[issue.next_action]}
-      </li>)}</ul>}
-    </article>)}
+    {notice && <p role="status">{notice}</p>}
+    {data && data.sessions.length > 0 && <ShiftQueue key={revision} sessions={data.sessions}
+      assigned={(count) => {
+        setNotice(`已交接 ${count} 单。请通知接手人逐单签收，检查状态未变。`);
+        setData(null);
+        setRevision((n) => n + 1);
+      }} />}
     <div className="row wrap">
       <button className="btn btn-ghost" disabled={page === 0} onClick={() => changePage(page - 1)}>上一页</button>
       <span className="small muted">第 {page + 1} 页</span>

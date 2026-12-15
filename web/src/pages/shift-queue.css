@@ -1,0 +1,38 @@
+.shift-stack { display: grid; gap: 14px; min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.shift-stack p { margin: 5px 0; line-height: 1.6; }
+.shift-query.input { max-width: 320px; }
+.shift-filters { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.shift-filters button {
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted); border-radius: 12px;
+  display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; font-size: 14px;
+}
+.shift-filters button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); background: #0b312d; }
+.shift-filters b { font-size: 26px; color: var(--text); font-variant-numeric: tabular-nums; }
+.shift-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 32%); gap: 18px; align-items: start; }
+.shift-item, .shift-batch { background: var(--panel); padding: 18px; border-radius: 14px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.shift-batch { background: var(--panel-2); }
+.shift-batch form { margin: 12px 0; }
+.shift-batch label { display: grid; gap: 6px; font-size: 14px; }
+.shift-batch [role=alert] { color: #ffb6ae; }
+.shift-item.selected { border-color: var(--teal); }
+.shift-item label { display: flex; align-items: center; gap: 12px; min-height: 36px; min-width: 0; }
+.shift-item input[type=checkbox] { width: 21px; height: 21px; accent-color: var(--teal); flex-shrink: 0; }
+.shift-owner { color: var(--teal); font-size: 14px; }
+.shift-issues { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.shift-issues a { background: #173631; color: #b9dbd6; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+.shift-issues a.critical { color: #fcd68c; background: #362e1d; }
+.shift-summary { padding: 12px 14px; font-size: 14px; border-left: 3px solid var(--teal); line-height: 1.65; background: var(--panel); }
+.shift-empty { padding: 18px; margin: 16px 0; color: var(--teal); border: 1px dashed #497871; border-radius: 12px; }
+@media (min-width: 900px) and (min-height: 840px) {
+  .shift-batch { position: sticky; top: 88px; }
+}
+@media (max-width: 900px) {
+  .shift-columns { grid-template-columns: minmax(0, 1fr); }
+  .shift-filters { grid-template-columns: repeat(3, 1fr); }
+  .shift-filters button { flex-wrap: wrap; padding: 8px; gap: 5px; }
+  .shift-filters b { font-size: 21px; }
+  .shift-query.input { max-width: none; }
+  .shift-item, .shift-batch { padding: 14px; }
+  .topbar-inner { flex-wrap: wrap; gap: 6px; }
+  .nav { margin-left: 0; }
+}

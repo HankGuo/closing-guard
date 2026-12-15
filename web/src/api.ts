@@ -46,6 +46,12 @@ export const api = {
     request<Session>(`/api/sessions/${id}/complete`, { method: "POST" }),
   handoverBoard: (offset: number) =>
     request<{ sessions: HandoverSession[]; has_next: boolean }>(`/api/handovers?offset=${offset}`),
+  handoverAssign: (payload: {
+    sender: string; recipient: string; note: string;
+    items: {session_id: string; revision: string}[];
+  }) => request<{ assigned: number }>("/api/handovers/assign", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  }),
   handover: (id: string) => request<HandoverDetail>(`/api/sessions/${id}/handover`),
   handoverCreate: (id: string, payload: {
     sender: string; recipient: string; note: string; previous_handover_id: string | null;

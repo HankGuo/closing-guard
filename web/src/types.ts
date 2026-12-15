@@ -79,6 +79,7 @@ export interface HandoverSession {
   configuration_missing: boolean;
   latest_recipient: string | null;
   waiting_ack: boolean;
+  revision: string;
 }
 
 export interface HandoverRecord {
