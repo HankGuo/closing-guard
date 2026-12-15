@@ -870,3 +870,29 @@ def test_verify_chain_of_an_empty_session_is_not_valid(cg: FakeBackends):
     assert verify["valid"] is False
     assert verify["count"] == 0
     assert verify["chain_hash"] == hashlib.sha256(sid.encode("utf-8")).hexdigest()
+
+@pytest.mark.asyncio
+async def test_rejected_noncritical_result_requires_new_photo(cg: FakeBackends):
+    sid = make_session()
+    await agent.process_capture(sid, vlm_checkpoint(), make_image())
+    agent.confirm(sid, "gas_valve", "confirm", "人工确认")
+    await agent.process_capture(sid, ocr_checkpoint(), make_image(seed=2))
+    agent.confirm(sid, "gas_meter", "reject", "读数不符")
+    with pytest.raises(ValueError, match="人工驳回"):
+        agent.complete(sid)
+    with pytest.raises(ValueError, match="已驳回"):
+        agent.confirm(sid, "gas_meter", "confirm", "不可直接覆盖")
+    await agent.process_capture(sid, ocr_checkpoint(), make_image(seed=3))
+    assert agent.complete(sid).status == "completed"
+
+
+@pytest.mark.asyncio
+async def test_missing_photo_cannot_be_sealed(cg: FakeBackends):
+    sid = make_session()
+    ev = await agent.process_capture(sid, vlm_checkpoint(), make_image())
+    agent.confirm(sid, "gas_valve", "confirm", "人工确认")
+    await agent.process_capture(sid, ocr_checkpoint(), make_image(seed=2))
+    Path(ev.image_path).unlink()
+    with pytest.raises(ValueError, match="无法封存"):
+        agent.complete(sid)
+    assert db.get_session(sid)["status"] == "open"

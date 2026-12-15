@@ -19,14 +19,13 @@ re-shoot when unsure, and produces an evidence ledger.
    closed by a model `pass` alone. `agent.complete()` returns HTTP 409 until a
    human action is recorded.
 2. A `fail` cannot be closed by a human action alone: the checkpoint must be
-   re-captured and pass. An `unsure` can be closed by a human `confirm` or
-   `resolved` action.
+   re-captured and pass. An `unsure` with adequate image quality can be reviewed manually. A rejected or low-quality image requires a new capture.
 3. A suspected flame (CV colour cross-check) forces `fail`, even if the 1B says
    `pass`.
 4. A low-quality image becomes `unsure` before any model call.
 5. Jev never forces a safety FAIL. A low Jev consistency score makes the OCR
    reading `unsure`; a human must confirm the digits.
-5. The report contains an explicit disclaimer and a "not a guarantee" statement.
+6. The report contains an explicit disclaimer and a "not a guarantee" statement.
 
 ## Observed model limitations
 
@@ -57,7 +56,7 @@ re-shoot when unsure, and produces an evidence ledger.
 
 ## Privacy
 
-- All inference and evidence storage are local. No cloud API, no video upload.
+- The default hub uses local inference and storage. Optional outbound reminders include store and event details; see [Hub pilot](HUB-PILOT.md).
 - The sample dataset contains no customers. In a real store, avoid capturing
   faces; if unavoidable, blur them before sharing or exporting.
 - The SQLite DB and images live under `runs/`. Protect the host disk; back up
@@ -68,7 +67,7 @@ re-shoot when unsure, and produces an evidence ledger.
 ## Evidence integrity
 
 - Each image is hashed (SHA-256) after normalization; the verdict and metadata
-  are chained. `GET /api/verify/{id}` recomputes the chain.
+  are chained. Manual notes and confirmations are not included in this digest. `GET /api/verify/{id}` recomputes the chain.
 - This detects casual edits, not a determined attacker with host access. For
   stronger guarantees, add a trusted timestamp (RFC 3161) or a hardware-backed
   signature. See `SECURITY.md`.

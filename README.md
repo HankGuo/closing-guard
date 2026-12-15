@@ -1,21 +1,22 @@
 # 打烊 · Closing Guard
 
 <p align="center">
-  <strong>让每一次拉闸锁门，都留下一份「AI 核验过、店长签过字、篡改即失效」的本地安全台账。</strong><br/>
-  <sub>OpenBMB MiniCPM 端侧多模态实战 · 支持「一部旧手机纯离线单机跑通」与「智能开关关灯自动抓拍告警」双模部署</sub>
+  <strong>让每次闭店都留下照片、AI 初审和人工复核记录。</strong><br/>
+  <sub>OpenBMB MiniCPM 端侧多模态实战 · 支持「一部旧手机纯离线单机跑通」与「智能开关触发待办、员工拍照复核」双模部署</sub>
 </p>
 
 
 ### English Summary
 
-**Closing Guard** is a **local-first, on-device retail store-closing safety agent**. A reused Android phone
-runs a vision + OCR stack (`MiniCPM-V 4.7 1B` + `MiniCPM-OCR 1.0`) to verify that the shutter, door and
-spotlights are actually off when the store closes — then writes a **SHA-256 hash-chain evidence ledger** that
-is tamper-evident, signed by the store manager, and never leaves the device.
+**Closing Guard** is a local-first assistant for a human-run closing checklist.
+A standalone Android app and a store hub support image review and logging.
+A smart-switch event opens an **unfinished task** on the hub. It is not a camera
+capture, a sign-off or proof of safety. Capture evidence and have a person review
+critical items before generating a report.
 
-- **100% offline** — no cloud, no network dependency, works in a dead-store / no-signal shop
-- **Two deployment modes** — manual close-time audit, or event-triggered auto capture on smart-switch power-off
-- **Tamper-evident evidence** — hash chain + manager signature; altering any entry invalidates the record
+- **Local by default** — local models and SQLite on the hub; an external notification service is optional.
+- **Recovery** — the hub keeps tasks and hook deduplication in SQLite across process restarts.
+- **Evidence integrity** — the chain checks normalized photos and selected fields, not a cryptographic manager signature.
 - **Real hardware benchmarks** — Huawei P30 Pro and Apple M1, published in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)
 - **Stack** — Python · FastAPI · Android JNI · React · MiniCPM-V · MiniCPM-OCR
 
@@ -48,12 +49,14 @@ is tamper-evident, signed by the store manager, and never leaves the device.
 
 餐饮与街边小店每天打烊都要做**「闭店三关一闭 + 抄表」**（**关气、关水、关电、锁门、抄表**）。现实里大多数小店靠店员往微信群丢一张随手拍的模糊照片配文“已闭店”——阀门到底转没转到 90°、净水器进水阀关没关、挂锁是不是虚挂，没人细看，出了事也拿不出可信记录。
 
-**打烊（Closing Guard）v0.2** 用 **OpenBMB MiniCPM 端侧小模型家族 + 传统视觉硬门禁 + SHA-256 证据哈希链**，把闭店巡检做成了**零云端月费、数据不出店**的两种即用形态：
+**打烊（Closing Guard）v0.2** 用 **OpenBMB MiniCPM 端侧小模型家族 + 传统视觉硬门禁 + SHA-256 证据哈希链**，把闭店巡检做成了**本地运行、外发通知可选**的两种即用形态：
 
 1. **形态 A · 单机纯端侧版（零硬件增购，街边独立小店首选）**  
    直接在一台淘汰闲置安卓手机（真机实测 **华为 P30 Pro · 麒麟 980 · HarmonyOS 4.0**）里通过 C++ JNI 本地运行 **`MiniCPM-V 4.7 1B` + `MiniCPM-OCR 1.0`**。**不需要买电脑、不需要配服务器、断网可用**：明火 `142ms` 硬阻断并锁死签字键 → 关键项强制店员现场目视双签 → 手机端秒出 **A4《闭店安全核验与防篡改存证台账 PDF》** 一键发群留档。
-2. **形态 B · 门店边缘盒无人值守版（连锁门店 / 多摄像头督导首选）**  
-   店员拉下照明智能开关（米家 / 涂鸦 / Home Assistant 调用 `POST /api/hooks/trigger`），店内迷你主机自动抓取各点位 RTSP 画面，串联 **`MiniCPM-V 4.7 1B` + `MiniCPM-OCR 1.0` + `MiniCPM-OCR-Jev 2B`** 三模型交叉校验；全部合格静默归档，任一防线异常 **30 秒内推送飞书 / 企业微信告警**，趁店员还没走远立刻折返整改。
+2. **形态 B · 门店边缘盒 + 员工现场复核**
+   开关或门磁事件可以创建检查任务。员工从 Web 首页继续检查，逐项采集照片，
+   查看本地推理结果、复核关键项，再生成台账。**没有自动抓流、静默放行或告警时效保证。**
+   详见[事件接入、断点恢复与试点验收](docs/HUB-PILOT.md)。
 
 ---
 
@@ -80,7 +83,7 @@ is tamper-evident, signed by the store manager, and never leaves the device.
 - **纯表单打卡（问卷星 / 群接龙）**：只要传张图就能点提交，拍糊了、没关死、拿昨晚旧图糊弄都能混过去。
 - **重型物联网改造（智能机械手阀 + 工业云平台）**：动辄数千元施工费加每年数百元云服务费，高毛利商场付得起，利润微薄的夫妻老婆店根本不会装。
 
-**打烊（Closing Guard）走的是第三条路——「AI 有权拒绝放行 + 关键项必须人签字 + 全链路防抵赖留痕」：**
+**打烊（Closing Guard）走的是第三条路——「AI 有权拒绝放行 + 关键项必须人签字 + 照片和判定记录可校验」：**
 
 | 防线检查点 | 核验方式 | 拦截什么真实隐患 | 放行规则 |
 |---|---|---|---|
@@ -120,10 +123,11 @@ is tamper-evident, signed by the store manager, and never leaves the device.
 5) 四大关键安全项全部通过后            ──► 仍须值班责任人点按「本人已现场目视复核无误」签字，方可解锁封存
 ```
 
-### 4. 会话级 SHA-256 防篡改哈希链（改 1 字节原图即整链爆红）
-每张取证原图入库即计算 `image_sha256`，并与前序证据串联：
-$$H_i = \text{SHA256}\Big(H_{i-1} \;\|\; \text{SHA256}\big(\text{canonical\_json}(\text{id}, \text{img\_sha256}, \text{captured\_at}, \text{verdict}, \text{reason})\big)\Big)$$
-无论是手机单机版导出的 PDF 台账，还是边缘盒的 `/api/verify/{session_id}` 接口，事后只要有人替换旧照片或涂改时间，哈希链校验立即返回 `INVALID`（已分别在 `ClosingEngineUnitTest`、服务端 `test_chain.py` 单测中验证字段篡改拦截，并在华为 P30 Pro 真机端到端跑通全链路 `chain_valid: true` 封存）。
+### 4. 会话级 SHA-256 校验
+
+Hub 在照片标准化后计算摘要，把检查点、采集时间、来源、判定、置信度等字段串联。
+`GET /api/verify/{session_id}` 可复算图片和记录，已封存会话还须检查 `matches_session`。
+**人工复核动作及备注未纳入此链**；点击确认不是密码学签名，不提供防抵赖或安全保证。
 
 ---
 
@@ -150,36 +154,33 @@ make demo          # 自动检查环境 → 装依赖 → 下载模型 → 拉�
 
 > 环境要求：Python 3.11+、Node 20+、`llama-server` 在 `PATH`（macOS 可 `brew install llama.cpp`），内存 ≥ 8GB（三模型常驻建议 16GB）。只想快速跑单元测试验证代码逻辑无需下载模型：`make setup && make test`。
 
-### 方式 C：接入智能开关「拉闸关灯自动巡检」Webhook（形态 B 无人值守）
+### 方式 C：接入智能开关，创建检查待办
 
-当米家 / 涂鸦 / Home Assistant 智能开关监测到营业区关灯或卷帘门磁闭合时，调用边缘盒钩子即可自动完成全店核验并在异常时秒推飞书 / 企业微信告警：
+先按方式 B 启动 Hub。下面的本机请求只发起待办；没有图片时不能封存或下载正式报告：
 
 ```bash
 curl -X POST http://127.0.0.1:8010/api/hooks/trigger \
   -H "Content-Type: application/json" \
-  -d '{
-    "event": "lights_off",
-    "store_id": "noodle_shop_01",
-    "store_name": "示范面馆总店",
-    "checklist_id": "restaurant_full_3guan1bi",
-    "notify_channel": "feishu",
-    "notify_webhook_url": "https://open.feishu.cn/open-apis/bot/v2/hook/your-token",
-    "use_sample_fallback": true
-  }'
+  -d '{"event":"lights_off","store_id":"shop_01","store_name":"演示店","checklist_id":"restaurant_full_3guan1bi"}'
+curl http://127.0.0.1:8010/api/hooks/runs
 ```
 
-内置两套行业检查表模板（位于 [`config/checklists/`](config/checklists/)，支持自定义新增）：
+在首页找到「事件触发」任务，点「继续检查」。默认 5 分钟内相同门店、相同事件复用原任务；
+重启 Hub 后仍有效。通知地址在服务端以 `CG_ALERT_WEBHOOK_URL` 配置，不写在开关请求里。
+[迁移与验证说明](docs/HUB-PILOT.md)包括旧客户端兼容规则和回滚要求。
+
+内置三套检查表模板（位于 [`config/checklists/`](config/checklists/)，支持自定义新增）：
 - [`restaurant_full_3guan1bi.yaml`](config/checklists/restaurant_full_3guan1bi.yaml)：餐饮门店全量闭店（关气 · 关水 · 关电 · 锁门 + 抄表，5 项）
 - [`cafe_tea_closing.yaml`](config/checklists/cafe_tea_closing.yaml)：茶饮 / 咖啡 / 烘焙门店闭店（净水进水总阀 · 萃茶蒸汽开水机断电且保留冷链 · 锁门 + 水表基线，4 项）
 - [`restaurant_closing.yaml`](config/checklists/restaurant_closing.yaml)：经典四项兼容模板
 
 ---
 
-## 真实测试与基准矩阵（零 Mock）
+## 测试与基准矩阵
 
 | 测试层级 | 复现命令 | 实测结果 |
 |---|---|---|
-| **服务端单元与钩子测试** | `.venv/bin/pytest -q server/tests -m "not e2e"` | **10 passed**（覆盖 CV 门禁、暗场余火、哈希链防篡改、Webhook 5 分钟防抖与告警载荷） |
+| **服务端单元与 Hub 流程回归** | `.venv/bin/pytest -q server/tests -m "not e2e"` | 覆盖质量门槛、并发去重、Hub 重启续检、复核、PDF 与校验。重启回归使用固定本地视觉响应，不代表真实模型效果。 |
 | **Android JVM 单元测试** | `cd android && ./gradlew testDebugUnitTest` | **4 passed**（SHA-256 规范化链、JSON 容错解析、字轮抄表正则、五防线放行门禁） |
 | **华为 P30 Pro 真机端侧实测** | 安装 APK + `push_models_to_phone.sh` | **`HUAWEI VOG-AL00` 真机跑通**：明火 `142ms` 硬阻断、开关水阀角度差 `90.0°`、`MiniCPM-V 4.7 1B` 语义判读、`MiniCPM-OCR 1.0` 读出 `00123.456 m³`、A4 PDF 与 CSV 导出校验通过 |
 | **Apple M1 三模型 HTTP 端到端** | `make e2e` & `make eval` | **87.5% 判定准确率，0 false pass**；正确表卡 Jev `0.983` 自动放行，滚动末位水表 Jev `0.004` 自动转人工（详见 [`reports/eval.md`](reports/eval.md)） |
@@ -192,7 +193,7 @@ curl -X POST http://127.0.0.1:8010/api/hooks/trigger \
 
 好用的安全工具必须把“不能做什么”写在明处：
 
-1. **它是闭店辅助核验与防抵赖台账工具，绝不替代法定消防与燃气硬件。** 秒级燃气泄漏切断必须靠合规的可燃气体报警器与电磁紧急切断阀；发现异味、明火或电气打火请立即撤离并拨打 **119**。
+1. **它是闭店辅助核验与记录工具，绝不替代法定消防与燃气硬件。** 秒级燃气泄漏切断必须靠合规的可燃气体报警器与电磁紧急切断阀；发现异味、明火或电气打火请立即撤离并拨打 **119**。
 2. **为什么关键项坚持「人工复核签字」？** 在评测中，1B 模型对密集配电箱单回路拨杆朝向存在 `unsure` 波动，机械水表末位滚动字轮亦存在抄读不确定性。因此系统将「AI 初审 + 人工目视签字」设为不可绕过的硬约束，不伪造“100% 全自动免责安全”假象。
 3. **样张与现场校准说明**：仓库内置 10 张测试样张由 Wikimedia Commons 开放授权图片（详见 [`data/reference/LICENSES.md`](data/reference/LICENSES.md)）与标准化测试图组成，用于开源可复现验证；真实门店落地建议先采集本店阀门与配电箱基准参考图，并在固定点位使用定时充电保护插座避免旧手机电池长期满电鼓包。
 
@@ -203,7 +204,7 @@ curl -X POST http://127.0.0.1:8010/api/hooks/trigger \
 | 参照方案 | 现有做法 | 打烊（Closing Guard）v0.2 的差异化定位 |
 |---|---|---|
 | 微信群拍照 / 电子巡检表 | 传图即可提交，无人逐张验真 | **端侧多模态当场审图 + 明火/角度硬阻断**，不合格物理锁死提交键 |
-| 商场综合体三关一闭平台 | 专用传感器施工 + 云平台年费 | **零传感器改造、零云月费、数据不出店**；盘活抽屉里的淘汰旧手机 |
+| 商场综合体三关一闭平台 | 专用传感器施工 + 云平台年费 | **本地检查，外部消息通知按需开启**；盘活抽屉里的淘汰旧手机 |
 | 商用云 AI 摄像机 | 按路购买硬件 + 每年云存储/AI 订阅费 | 支持 **单机手持离线 APK** 与 **智能开关关灯触发本地边缘盒** 双形态自由切换 |
 | 通用端侧对话 App (`MiniCPM-V-Apps`) | 通用图文聊天问答 | 面向闭店高价值垂直场景构建 **五防线状态机 + 多模型/CV 融合 + SHA-256 签字存证台账** |
 

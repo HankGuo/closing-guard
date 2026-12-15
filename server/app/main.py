@@ -154,6 +154,8 @@ def report_pdf(session_id: str) -> FileResponse:
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="session not found")
+    if session["status"] != "completed":
+        raise HTTPException(status_code=409, detail="检查尚未完成，无法生成正式台账")
     if not session.get("report_path"):
         try:
             path = report.write_report(session_id)
@@ -168,6 +170,9 @@ def report_pdf(session_id: str) -> FileResponse:
 
 @app.get("/api/sessions/{session_id}/report.html", response_class=HTMLResponse)
 def report_html(session_id: str) -> HTMLResponse:
+    session = db.get_session(session_id)
+    if session and session["status"] != "completed":
+        raise HTTPException(status_code=409, detail="检查尚未完成，无法生成正式台账")
     try:
         return HTMLResponse(report.report_html(session_id))
     except ValueError as exc:
@@ -186,7 +191,7 @@ def verify(session_id: str) -> dict[str, Any]:
 async def trigger_hook(payload: hooks.TriggerEventRequest) -> dict[str, Any]:
     try:
         return await hooks.handle_trigger(payload)
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 

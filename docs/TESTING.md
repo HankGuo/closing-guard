@@ -2,8 +2,11 @@
 
 ## Principles
 
-- **No mocked model responses.** The e2e tests require the real `llama-server`
-  processes and the real GGUF weights.
+- **Keep workflow and model acceptance separate.** `make e2e` needs real local
+  model servers. `make test` also runs [the Hub restart test](../server/tests/test_hook_restart.py)
+  on POSIX with real Uvicorn processes, HTTP, SQLite, a blank image, a sample
+  photo and real output files. A local fixture supplies only the vision response;
+  no live model, notification or physical switch is tested there.
 - **No mocked camera.** The Android camera test uses the emulator's real
   `getUserMedia` path; the desktop demo uses Chromium's fake camera device fed a
   real valve photo.
@@ -11,7 +14,7 @@
   card. It is labelled as synthetic in `data/README.md`.
 - The emulator is a real Android runtime (API 34, arm64), not a mock API.
 
-## Test matrix
+## Historical test matrix
 
 | Test | Command | Result (2026-11-14) |
 |---|---|---|

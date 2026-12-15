@@ -29,6 +29,8 @@ def list_checklists() -> list[dict[str, str]]:
 
 
 def load_checklist(checklist_id: str) -> ChecklistConfig:
+    if not checklist_id or Path(checklist_id).name != checklist_id:
+        raise FileNotFoundError("invalid checklist identifier")
     path: Path = config.CHECKLIST_DIR / f"{checklist_id}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"checklist not found: {checklist_id}")

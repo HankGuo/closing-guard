@@ -15,6 +15,7 @@ export default function Home() {
   const [health, setHealth] = useState<Health | null>(null);
   const [checklists, setChecklists] = useState<Checklist[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [historyError, setHistoryError] = useState(false);
   const [store, setStore] = useState("");
   const [operator, setOperator] = useState("店员");
   const [checklist, setChecklist] = useState("restaurant_closing");
@@ -24,7 +25,16 @@ export default function Home() {
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth(null));
     fetch("/api/checklists").then((r) => r.json()).then(setChecklists).catch(() => setChecklists([]));
-    api.sessions().then(setSessions).catch(() => setSessions([]));
+    let active = true;
+    const refresh = () => api.sessions().then((rows) => {
+      if (active) {
+        setSessions(rows);
+        setHistoryError(false);
+      }
+    }).catch(() => { if (active) setHistoryError(true); });
+    void refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => { active = false; window.clearInterval(timer); };
   }, []);
 
   async function start(e: FormEvent) {
@@ -56,9 +66,8 @@ export default function Home() {
           <div className="eyebrow">MiniCPM × Agent · 闭店安全</div>
           <h1>让最后一盏灯，<br />关得明白。</h1>
           <p className="lead">
-            757 万家餐饮商户，87.2% 的餐饮火灾发生在 300㎡ 以下的小店。
-            打烊前的最后十分钟，不该只靠一张纸质表。
-            用旧手机和本地 MiniCPM，把“三关一闭”做成一条可核验、可追溯的任务链。
+            关灯提醒只会创建待办，不表示检查已经完成。打开未完成的任务，
+            逐项拍照，现场复核关键结果，再生成台账。
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#start">开始一次闭店检查</a>
@@ -120,9 +129,10 @@ export default function Home() {
             <h3>最近的检查</h3>
             <span className="small muted">{sessions.length} 条</span>
           </div>
-          {sessions.length === 0 && <div className="small muted">还没有记录。创建第一张闭店台账。</div>}
+          {historyError && <p role="alert">任务列表刷新失败，正在重试。请勿重复创建。</p>}
+          {!historyError && sessions.length === 0 && <div className="small muted">还没有记录。创建第一张闭店台账。</div>}
           <div className="stack">
-            {sessions.slice(0, 6).map((s) => (
+            {sessions.map((s) => (
               <button
                 key={s.id}
                 className="check-item"
@@ -132,10 +142,10 @@ export default function Home() {
                 <div className="check-index">{s.status === "completed" ? "✓" : "•"}</div>
                 <div className="grow">
                   <div className="check-name">{s.store_name}</div>
-                  <div className="check-sub">{s.checklist_name} · {s.created_at.replace("T", " ").slice(0, 16)}</div>
+                  <div className="check-sub">{s.trigger_event ? "事件触发 · " : ""}{s.checklist_name} · {new Date(s.created_at).toLocaleString()}</div>
                 </div>
                 <span className={`badge ${s.status === "completed" ? "pass" : "pending"}`}>
-                  {s.status === "completed" ? "已闭环" : "进行中"}
+                  {s.status === "completed" ? "已闭环" : "继续检查"}
                 </span>
               </button>
             ))}

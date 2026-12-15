@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import time
 from pathlib import Path
 from typing import Any
 
@@ -175,7 +174,7 @@ async def process_capture(
     evidence_id = db.new_id("ev")
     session_dir = config.RUNS_DIR / session_id
     session_dir.mkdir(parents=True, exist_ok=True)
-    image_path = session_dir / f"{checkpoint.id}_{int(time.time() * 1000)}.jpg"
+    image_path = session_dir / f"{checkpoint.id}_{evidence_id}.jpg"
     image_path.write_bytes(prepared)
 
     quality = cv.quality(prepared)
@@ -255,7 +254,11 @@ async def process_capture(
         "prev_hash": prev_hash,
     }
     record["chain_hash"] = _chain_hash(prev_hash, _chain_payload(record))
-    saved = db.add_evidence(record)
+    try:
+        saved = db.add_evidence(record)
+    except ValueError:
+        image_path.unlink(missing_ok=True)
+        raise
     db.add_event(
         session_id,
         "capture",
@@ -281,10 +284,12 @@ def session_state(session_id: str) -> SessionOut:
         if latest:
             evidence = EvidenceOut.model_validate(latest)
             status = evidence.verdict
-            if evidence.human_action in {"confirm", "resolved"}:
-                status = "confirmed"
-            elif evidence.human_action == "reject":
+            if evidence.verdict == "fail" or evidence.human_action == "reject":
                 status = "fail"
+            elif evidence.quality is not None and not evidence.quality.ok:
+                status = "unsure"
+            elif evidence.human_action in {"confirm", "resolved"}:
+                status = "confirmed"
         else:
             evidence = None
             status = "pending"
@@ -310,6 +315,8 @@ def confirm(session_id: str, checkpoint_id: str, action: str, note: str) -> Evid
     latest = db.latest_evidence(session_id, checkpoint_id)
     if not latest:
         raise ValueError("no evidence for this checkpoint")
+    if action != "reject" and latest["quality"] and not latest["quality"]["ok"]:
+        raise ValueError("画质不合格，必须重拍")
     db.set_human_action(latest["id"], action, note)
     db.add_event(
         session_id,
@@ -320,11 +327,15 @@ def confirm(session_id: str, checkpoint_id: str, action: str, note: str) -> Evid
     return EvidenceOut.model_validate(updated)
 
 
-def complete(session_id: str) -> SessionOut:
+def _review_for_completion(session_id: str) -> str:
     session = db.get_session(session_id)
     if not session:
         raise ValueError("session not found")
     checklist = load_checklist(session["checklist_id"])
+    if session["status"] != "open":
+        raise ValueError("session is not open")
+    if not checklist.checkpoints:
+        raise ValueError("checklist has no checkpoints")
     unresolved: list[str] = []
     for checkpoint in checklist.checkpoints:
         latest = db.latest_evidence(session_id, checkpoint.id)
@@ -333,6 +344,10 @@ def complete(session_id: str) -> SessionOut:
             continue
         if latest["verdict"] == "fail":
             unresolved.append(f"{checkpoint.name}：判定未通过，需重拍后再完成")
+        elif latest["human_action"] == "reject":
+            unresolved.append(f"{checkpoint.name}：人工驳回，需重拍")
+        elif latest["quality"] and not latest["quality"]["ok"]:
+            unresolved.append(f"{checkpoint.name}：画质不合格，需重拍")
         elif latest["verdict"] == "unsure" and latest["human_action"] not in {
             "confirm",
             "resolved",
@@ -347,14 +362,22 @@ def complete(session_id: str) -> SessionOut:
     if unresolved:
         raise ValueError("存在未闭环项：" + "；".join(unresolved))
 
-    evidence = db.list_evidence(session_id)
-    chain_hash = evidence[-1]["chain_hash"] if evidence else _sha256(session_id.encode())
-    db.set_session_status(
-        session_id,
-        "completed",
-        completed_at=db.now_iso(),
-        chain_hash=chain_hash,
-    )
+    verification = verify_chain(session_id)
+    if not verification["valid"]:
+        raise ValueError("证据链或照片不完整，无法封存")
+    return verification["chain_hash"]
+
+
+def complete(session_id: str) -> SessionOut:
+    # Reserve the single local writer while reviewing the latest evidence.
+    # Captures and human actions may not change between review and sealing.
+    with db.get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        chain_hash = _review_for_completion(session_id)
+        conn.execute(
+            "UPDATE sessions SET status = 'completed', completed_at = ?, chain_hash = ? WHERE id = ?",
+            (db.now_iso(), chain_hash, session_id),
+        )
     pdf_path = report.write_report(session_id)
     db.set_session_status(session_id, "completed", report_path=str(pdf_path))
     db.add_event(session_id, "completed", {"chain_hash": chain_hash, "report": str(pdf_path)})

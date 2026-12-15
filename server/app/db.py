@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -83,6 +84,18 @@ def init_db() -> None:
                 kind TEXT NOT NULL,
                 payload_json TEXT
             );
+
+            CREATE TABLE IF NOT EXISTS hook_runs (
+                run_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,
+                store_id TEXT NOT NULL,
+                event TEXT NOT NULL,
+                source TEXT NOT NULL,
+                received_at REAL NOT NULL,
+                notification_json TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_hook_dedup
+                ON hook_runs(store_id, event, received_at DESC);
             """
         )
 
@@ -91,20 +104,90 @@ def _row(row: sqlite3.Row | None) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def create_session(store_name: str, checklist_id: str, operator: str) -> dict[str, Any]:
+def _insert_session(
+    conn: sqlite3.Connection, store_name: str, checklist_id: str, operator: str
+) -> str:
     session_id = new_id("ses")
     ts = now_iso()
+    conn.execute(
+        "INSERT INTO sessions (id, store_name, checklist_id, operator, status, created_at)"
+        " VALUES (?, ?, ?, ?, 'open', ?)",
+        (session_id, store_name, checklist_id, operator, ts),
+    )
+    conn.execute(
+        "INSERT INTO events (session_id, ts, kind, payload_json) VALUES (?, ?, ?, ?)",
+        (session_id, ts, "session_created", json.dumps({"store_name": store_name})),
+    )
+    return session_id
+
+
+def create_session(store_name: str, checklist_id: str, operator: str) -> dict[str, Any]:
+    with get_conn() as conn:
+        session_id = _insert_session(conn, store_name, checklist_id, operator)
+    return get_session(session_id)  # type: ignore[return-value]
+
+
+def register_hook(
+    *, store_id: str, store_name: str, checklist_id: str, operator: str,
+    event: str, source: str, window_secs: int,
+) -> tuple[str, bool]:
+    """Atomically reserve an event and its open session, even across processes."""
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        now = time.time()
+        prior = conn.execute(
+            "SELECT run_id FROM hook_runs WHERE store_id = ? AND event = ?"
+            " AND received_at > ? AND received_at <= ? ORDER BY received_at DESC LIMIT 1",
+            (store_id, event, now - window_secs, now),
+        ).fetchone()
+        if prior:
+            return prior["run_id"], True
+
+        session_id = _insert_session(conn, store_name, checklist_id, operator)
+        run_id = new_id("trig")
+        conn.execute(
+            "INSERT INTO hook_runs (run_id, session_id, store_id, event, source, received_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (run_id, session_id, store_id, event, source, now),
+        )
+        payload = {"run_id": run_id, "store_id": store_id, "event": event, "source": source}
+        conn.execute(
+            "INSERT INTO events (session_id, ts, kind, payload_json) VALUES (?, ?, 'hook_trigger', ?)",
+            (session_id, now_iso(), json.dumps(payload, ensure_ascii=False)),
+        )
+        return run_id, False
+
+
+def save_hook_notification(run_id: str, notification: dict[str, Any]) -> None:
     with get_conn() as conn:
         conn.execute(
-            "INSERT INTO sessions (id, store_name, checklist_id, operator, status, created_at)"
-            " VALUES (?, ?, ?, ?, 'open', ?)",
-            (session_id, store_name, checklist_id, operator, ts),
+            "UPDATE hook_runs SET notification_json = ? WHERE run_id = ?",
+            (json.dumps(notification, ensure_ascii=False), run_id),
         )
-        conn.execute(
-            "INSERT INTO events (session_id, ts, kind, payload_json) VALUES (?, ?, ?, ?)",
-            (session_id, ts, "session_created", json.dumps({"store_name": store_name})),
-        )
-    return get_session(session_id)  # type: ignore[return-value]
+
+
+def hook_runs(limit: int = 20, *, run_id: str | None = None) -> list[dict[str, Any]]:
+    """Return current session status, not the status when the hook was received."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT h.run_id, h.session_id, h.store_id, h.event, h.source, h.notification_json,
+                   s.store_name, s.checklist_id, s.created_at, s.status AS session_status,
+                   (SELECT count(*) FROM evidence WHERE session_id = s.id) AS capture_count
+            FROM hook_runs AS h JOIN sessions AS s ON s.id = h.session_id
+            WHERE (? IS NULL OR h.run_id = ?)
+            ORDER BY h.received_at DESC, h.rowid DESC LIMIT ?
+            """,
+            (run_id, run_id, limit),
+        ).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        raw = item.pop("notification_json")
+        item["notification"] = json.loads(raw) if raw else {"channel": "pending", "delivered": False}
+        item["deduplicated"] = False
+        result.append(item)
+    return result
 
 
 def get_session(session_id: str) -> dict[str, Any] | None:
@@ -116,7 +199,9 @@ def get_session(session_id: str) -> dict[str, Any] | None:
 def list_sessions(limit: int = 20) -> list[dict[str, Any]]:
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT * FROM sessions ORDER BY created_at DESC LIMIT ?", (limit,)
+            "SELECT s.*, h.event AS trigger_event FROM sessions s"
+            " LEFT JOIN hook_runs h ON h.session_id = s.id"
+            " ORDER BY s.created_at DESC, s.rowid DESC LIMIT ?", (limit,)
         ).fetchall()
     return [dict(r) for r in rows]
 
@@ -144,6 +229,16 @@ def add_event(session_id: str, kind: str, payload: dict[str, Any] | None = None)
 
 def add_evidence(record: dict[str, Any]) -> dict[str, Any]:
     with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        session = conn.execute("SELECT status FROM sessions WHERE id = ?", (record["session_id"],)).fetchone()
+        if not session or session["status"] != "open":
+            raise ValueError("session is not open")
+        last = conn.execute(
+            "SELECT chain_hash, captured_at FROM evidence WHERE session_id = ?"
+            " ORDER BY captured_at DESC, rowid DESC LIMIT 1", (record["session_id"],),
+        ).fetchone()
+        if last and (last["chain_hash"] != record["prev_hash"] or last["captured_at"] > record["captured_at"]):
+            raise ValueError("检查记录已有更新，请刷新后重拍")
         conn.execute(
             """
             INSERT INTO evidence (
@@ -204,10 +299,14 @@ def latest_evidence(session_id: str, checkpoint_id: str) -> dict[str, Any] | Non
 
 def set_human_action(evidence_id: str, action: str, note: str) -> None:
     with get_conn() as conn:
-        conn.execute(
-            "UPDATE evidence SET human_action = ?, human_note = ? WHERE id = ?",
-            (action, note, evidence_id),
+        changed = conn.execute(
+            "UPDATE evidence SET human_action = ?, human_note = ? WHERE id = ?"
+            " AND session_id IN (SELECT id FROM sessions WHERE status = 'open')"
+            " AND (human_action IS NULL OR human_action != 'reject' OR ? = 'reject')",
+            (action, note, evidence_id, action),
         )
+        if not changed.rowcount:
+            raise ValueError("已封存或已驳回，不能更改确认结果")
 
 
 def update_evidence_chain(evidence_id: str, chain_hash: str, prev_hash: str) -> None:

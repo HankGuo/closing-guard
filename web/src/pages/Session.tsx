@@ -26,7 +26,7 @@ export default function SessionPage() {
       setSession(data);
       setSelected((prev) => {
         if (prev && data.checkpoints.some((c) => c.config.id === prev)) return prev;
-        const next = data.checkpoints.find((c) => c.status !== "pass" && c.status !== "confirmed");
+        const next = data.checkpoints.find((c) => c.status !== "confirmed" && (c.status !== "pass" || c.config.critical));
         return next?.config.id ?? data.checkpoints[0]?.config.id ?? "";
       });
     } catch (err) {
@@ -46,7 +46,9 @@ export default function SessionPage() {
     [session, selected],
   );
 
-  const done = (session?.progress.pass ?? 0) + (session?.progress.confirmed ?? 0);
+  const done = session?.checkpoints.filter(
+    (c) => c.status === "confirmed" || (c.status === "pass" && !c.config.critical),
+  ).length ?? 0;
   const total = session?.checkpoints.length ?? 0;
   const pct = total ? Math.round((done / total) * 100) : 0;
   const needsConfirm = session
@@ -200,7 +202,10 @@ export default function SessionPage() {
                 )}
               </div>
               <div className="row wrap" style={{ marginTop: 12 }}>
-                {(current.status === "fail" || current.status === "unsure") && (
+                {(current.status === "fail" || current.evidence.quality?.ok === false) && (
+                  <span className="small">本项须先整改或改善画质，再重新拍照；不能直接确认。</span>
+                )}
+                {current.status === "unsure" && current.evidence.quality?.ok !== false && (
                   <>
                     <input
                       className="input"

@@ -39,6 +39,7 @@ export interface CheckpointState {
 }
 
 export interface Session {
+  trigger_event?: string | null;
   id: string;
   store_name: string;
   checklist_id: string;

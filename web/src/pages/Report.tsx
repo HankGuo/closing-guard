@@ -16,6 +16,14 @@ export default function ReportPage() {
   if (error) return <div className="card pad" style={{ color: "var(--red)" }}>{error}</div>;
   if (!session) return <div className="card pad muted">加载中…</div>;
 
+  if (session.status !== "completed") {
+    return (
+      <div className="card pad stack">
+        <p>检查尚未完成，不能导出正式台账。</p>
+        <Link className="btn btn-primary" to={`/session/${session.id}`}>继续检查</Link>
+      </div>
+    );
+  }
   const p = session.progress;
   return (
     <>
