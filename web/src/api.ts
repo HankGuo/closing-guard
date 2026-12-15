@@ -1,6 +1,6 @@
 import type { HandoverDetail, HandoverRecord, HandoverSession, Health, Session } from "./types";
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     let detail = res.statusText;

@@ -6,6 +6,12 @@
 </p>
 
 
+### 昨晚有 4 个店要关门，为什么只收到 3 份台账？
+
+打开 Hub 首页 → **核对本周闭店排班**。先发布每店的闭店时段，哪怕无人开单、门磁没有上报，第四家店到点也会显示「到期未关联」。可核对已有检查、安排补查、记录复盘，或打开「两单留图比对」检查同店同项的重复图片。按店下载数量简报或班次 CSV，无须把照片发到群里。
+
+**按时封存只描述时间，不是安全证明。** 排班不会替人签收、确认、放行。新流程仅适用于本机 Hub，不改 Android。[不装模型先试一次 / Quick start](docs/DUTIES.md)
+
 ### 多个工位，交班只填一次
 
 在 Hub 的「交接看板」筛出有关键待办的巡检，选择同店尚未指派的检查单，核对待办后一次交给下一班。若已有同事提交或待办有变化，整批退回，不会覆盖接手人。签收、现场核验和完成仍逐单进行。见[交接流程和复验步骤](docs/SHIFT-HANDOVER.md)。
@@ -19,6 +25,7 @@ capture, a sign-off or proof of safety. Capture evidence and have a person revie
 critical items before generating a report.
 
 - **Local by default** — local models and SQLite on the hub; an external notification service is optional.
+- **[Plan-first shift ledger](docs/DUTIES.md)** — see missing checks even if no device reports in. Reconcile an existing task, inspect matching photo hashes side by side and download a per-store briefing. A sealed record is not a safety certification.
 - **Shift queue** — filter open checks and assign up to 20 unclaimed sessions of the same named shop at once. A stale selection rejects the whole batch. Review and acknowledgment stay individual.
 - **Recovery** — the hub keeps tasks and hook deduplication in SQLite across process restarts.
 - **Evidence integrity** — the chain checks normalized photos and selected fields, not a cryptographic manager signature.

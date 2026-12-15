@@ -70,7 +70,8 @@ export default function Home() {
             逐项拍照，现场复核关键结果，再生成台账。
           </p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href="#start">开始一次闭店检查</a>
+            <button className="btn btn-primary" onClick={() => navigate("/duties")}>核对本周闭店排班</button>
+            <a className="btn btn-ghost" href="#start">开始一次闭店检查</a>
             <button className="btn btn-ghost" onClick={() => navigate("/handover")}>查看未完成的交接</button>
           </div>
           <div className="stats">

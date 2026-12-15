@@ -30,6 +30,7 @@ export default function Layout() {
           </Link>
           <nav className="nav">
             <NavLink to="/" end>首页</NavLink>
+            <NavLink to="/duties">闭店排班</NavLink>
             <NavLink to="/handover">交接看板</NavLink>
             <NavLink to="/about">关于</NavLink>
             <span className="health" title={online ? "本地模型在线" : "本地模型未连接"}>

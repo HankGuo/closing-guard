@@ -99,6 +99,30 @@ def init_db() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_sessions_status_created
                 ON sessions(status, created_at, id);
+            CREATE TABLE IF NOT EXISTS closing_duties (
+                id TEXT PRIMARY KEY,
+                store TEXT NOT NULL,
+                checklist TEXT NOT NULL,
+                responsible TEXT NOT NULL,
+                zone TEXT NOT NULL,
+                day TEXT NOT NULL,
+                starts TEXT NOT NULL,
+                due TEXT NOT NULL,
+                planned TEXT NOT NULL,
+                template TEXT NOT NULL,
+                session_id TEXT UNIQUE REFERENCES sessions(id) ON DELETE RESTRICT,
+                claimed_at TEXT, claimed_by TEXT,
+                cancelled_at TEXT, cancelled_by TEXT, cancel_reason TEXT,
+                reviewed_at TEXT, reviewed_by TEXT, review_note TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_duties_store
+                ON closing_duties(store,checklist,starts);
+            CREATE INDEX IF NOT EXISTS idx_duties_day
+                ON closing_duties(day,store);
+            CREATE INDEX IF NOT EXISTS idx_session_candidate
+                ON sessions(store_name,checklist_id,created_at);
+            CREATE INDEX IF NOT EXISTS idx_same_photo
+                ON evidence(image_sha256,checkpoint_id);
             CREATE TABLE IF NOT EXISTS shift_handovers (
                 id TEXT PRIMARY KEY,
                 session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
