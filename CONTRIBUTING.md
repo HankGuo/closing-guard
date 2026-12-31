@@ -10,7 +10,7 @@ make setup
 make models
 make serve      # terminal 1
 make web        # build the UI
-make api        # terminal 2
+make api        # terminal 2; Hub binds 127.0.0.1 and prints or stores the API token
 ```
 
 ## Before a PR

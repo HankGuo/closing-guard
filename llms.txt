@@ -11,7 +11,7 @@
 - **Evidence Integrity**: SHA-256 over normalized images and selected metadata; human notes and actions are not cryptographically signed
 - **Hardware Benchmarks**: Huawei P30 Pro and Apple M1, published in `docs/BENCHMARKS.md`
 - **Stack**: Python · FastAPI · Android JNI · React · SQLite
-- **Networking**: Local models; optional outbound webhook. Keep the unauthenticated hub private. See [Hub pilot](docs/HUB-PILOT.md).
+- **Networking**: Hub binds to `127.0.0.1` by default. Session, report, and hook APIs require a Bearer token (`CG_API_TOKEN` or `runs/hub.token`). LAN demos must set `HOST=0.0.0.0` explicitly. See [Hub pilot](docs/HUB-PILOT.md).
 
 ## Documentation & Entry Points
 

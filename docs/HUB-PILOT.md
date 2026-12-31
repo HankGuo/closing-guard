@@ -5,16 +5,21 @@
 
 ## 接入与检查
 
-1. 按 [README](../README.md) 启动服务。默认绑定本机。API 本身没有身份认证；
-   不要直接暴露到公网。跨设备试点时在受控网络内使用有身份鉴别的本地网关。
-2. 管理员选定检查表、配置本地模型。开关侧只需发送门店和事件信息，例如：
+1. 按 [README](../README.md) 启动服务。默认绑定 `127.0.0.1`。会话、确认、台账、
+   开关、排班和交接接口需要 Bearer 令牌。未设置 `CG_API_TOKEN` 时，Hub 会生成令牌并写入
+   `runs/hub.token`，启动日志也会打印。`GET /api/health` 保持公开，便于探活。
+   局域网演示必须显式设置 `HOST=0.0.0.0`，并继续把端口限制在受控网络内；不要暴露到公网。
+2. 管理员选定检查表、配置本地模型。开关侧发送门店和事件信息时带上令牌，例如：
 
    ```bash
-   curl -fsS -H 'Content-Type: application/json' \
+   TOKEN="${CG_API_TOKEN:-$(tr -d '\n' < runs/hub.token)}"
+   curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
      -d '{"store_id":"demo","store_name":"演示店","event":"lights_off","checklist_id":"restaurant_closing"}' \
      http://127.0.0.1:8010/api/hooks/trigger
-   curl -fsS http://127.0.0.1:8010/api/hooks/runs
+   curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8010/api/hooks/runs
    ```
+
+   浏览器打开 Hub 后先输入同一令牌。页面会换成 HttpOnly cookie，之后照片和 PDF 链接可继续打开。
 
 3. 新任务返回 `session_status: open` 和 `capture_count: 0`。保存 `session_id`。
    任务列表显示最近 20 次触发和会话现状；拍摄次数包含重拍，不能当作完成项数。

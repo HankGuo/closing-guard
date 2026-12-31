@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { api } from "../api";
 import type { Health } from "../types";
+import TokenGate from "./TokenGate";
 
 export default function Layout() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -41,7 +42,9 @@ export default function Layout() {
         </div>
       </header>
       <main className="container">
-        <Outlet />
+        <TokenGate>
+          <Outlet />
+        </TokenGate>
       </main>
       <footer className="footer">
         打烊 Closing Guard · 本地 MiniCPM · 不上传视频 · Apache-2.0

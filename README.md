@@ -168,14 +168,18 @@ make demo          # 自动检查环境 → 装依赖 → 下载模型 → 拉�
 
 ### 方式 C：接入智能开关，创建检查待办
 
-先按方式 B 启动 Hub。下面的本机请求只发起待办；没有图片时不能封存或下载正式报告：
+先按方式 B 启动 Hub。默认只监听 `127.0.0.1`。打开页面后输入启动日志或 `runs/hub.token` 中的访问令牌。下面的本机请求只发起待办；没有图片时不能封存或下载正式报告：
 
 ```bash
+TOKEN="${CG_API_TOKEN:-$(tr -d '\n' < runs/hub.token)}"
 curl -X POST http://127.0.0.1:8010/api/hooks/trigger \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"event":"lights_off","store_id":"shop_01","store_name":"演示店","checklist_id":"restaurant_full_3guan1bi"}'
-curl http://127.0.0.1:8010/api/hooks/runs
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8010/api/hooks/runs
 ```
+
+局域网演示需要同时显式放开监听地址并保管令牌，例如 `HOST=0.0.0.0 CG_API_TOKEN=choose-a-long-secret make api`。`GET /api/health` 不需要令牌。
 
 轮班时，打开 **交接看板** 区分缺图、待重拍、待人工复核；即使旧任务不在首页最近记录中也能找到。
 交班人与接手人可记录待办及签收状态，签收不替代闭店复核。详见[班次交接与门店试点](docs/SHIFT-HANDOVER.md)。

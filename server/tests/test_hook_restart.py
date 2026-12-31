@@ -87,6 +87,7 @@ def hub(tmp_path, vision_url):
         "XDG_CACHE_HOME": str(tmp_path / "cache"),
         "CG_ALERT_WEBHOOK_URL": "",
         "CG_HOOK_IDEMPOTENCY_SEC": "300",
+        "CG_API_TOKEN": os.environ.get("CG_API_TOKEN", "closing-guard-test-token"),
         "NO_PROXY": "127.0.0.1,localhost",
     }
     with socket.socket() as listener:
@@ -101,7 +102,9 @@ def hub(tmp_path, vision_url):
             pass_fds=(fd,),
         )
         try:
-            with httpx.Client(base_url=base_url, timeout=30, trust_env=False) as client:
+            token = env["CG_API_TOKEN"]
+            headers = {"Authorization": f"Bearer {token}"}
+            with httpx.Client(base_url=base_url, timeout=30, trust_env=False, headers=headers) as client:
                 deadline = time.monotonic() + 25
                 while time.monotonic() < deadline and proc.poll() is None:
                     try:

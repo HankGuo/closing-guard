@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import time
@@ -101,9 +102,29 @@ async def capture(cdp: CDP, sid: str, cp: str, sample: str) -> dict:
     return ev
 
 
+def hub_token() -> str:
+    env_token = os.getenv("CG_API_TOKEN", "").strip()
+    if env_token:
+        return env_token
+    token_file = ROOT / "runs" / "hub.token"
+    if token_file.exists():
+        return token_file.read_text(encoding="utf-8").strip()
+    raise RuntimeError("set CG_API_TOKEN or start the Hub so runs/hub.token exists")
+
+
 async def main() -> None:
     async with CDP() as cdp:
         print("title:", await cdp.eval("document.title"))
+        token = hub_token()
+        logged_in = await cdp.eval(
+            f"""fetch('/api/auth/login', {{
+              method: 'POST',
+              headers: {{'Content-Type': 'application/json'}},
+              body: JSON.stringify({{token: {json.dumps(token)}}})
+            }}).then(r => r.ok)"""
+        )
+        if not logged_in:
+            raise RuntimeError("Hub token login failed")
         sid = await cdp.eval(
             """(async () => {
               const r = await fetch('/api/sessions', {

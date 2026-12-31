@@ -37,6 +37,30 @@ JEV_MODEL = os.getenv("CG_JEV_MODEL", "MiniCPM-OCR-Jev")
 # LAN address in a real shop, or http://localhost:8000 in the emulator demo.
 PUBLIC_BASE_URL = os.getenv("CG_PUBLIC_BASE_URL", "http://127.0.0.1:8010")
 
+# Bind to loopback unless the operator explicitly opts into a LAN demo.
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8000
+TOKEN_FILENAME = "hub.token"
+
+
+def hub_bind_host() -> str:
+    """Return the Hub listen address. LAN exposure requires HOST or CG_HOST."""
+    host = (os.getenv("HOST") or os.getenv("CG_HOST") or DEFAULT_HOST).strip()
+    return host or DEFAULT_HOST
+
+
+def hub_bind_port() -> int:
+    raw = (os.getenv("PORT") or os.getenv("CG_PORT") or str(DEFAULT_PORT)).strip()
+    try:
+        port = int(raw)
+    except ValueError:
+        return DEFAULT_PORT
+    return port if 1 <= port <= 65535 else DEFAULT_PORT
+
+
+def is_loopback_host(host: str) -> bool:
+    return host in {"127.0.0.1", "localhost", "::1"}
+
 # Image-quality gates.  They are intentionally conservative: a bad image
 # should become "unsure" and be re-captured rather than silently passed.
 QUALITY_MIN_BLUR = float(os.getenv("CG_QUALITY_MIN_BLUR", "15"))

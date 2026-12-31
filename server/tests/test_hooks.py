@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app import db, hooks
 from app.main import app
+from .conftest import auth_headers
 
 
 @pytest.fixture(autouse=True)
@@ -13,7 +14,7 @@ def isolated_db(monkeypatch, tmp_path):
 
 
 def test_event_trigger_hook_idempotency_and_checklists():
-    client = TestClient(app)
+    client = TestClient(app, headers=auth_headers())
 
     cls = client.get("/api/checklists").json()
     ids = {c["id"] for c in cls}
@@ -61,7 +62,7 @@ def test_event_trigger_hook_idempotency_and_checklists():
 
 
 def test_invalid_request_creates_no_dangling_session():
-    client = TestClient(app)
+    client = TestClient(app, headers=auth_headers())
     for payload in [
         {"store_id": "shop", "checklist_id": "missing"},
         {"store_id": "shop", "notify_webhook_url": "https://example.invalid/events"},
@@ -90,7 +91,7 @@ def test_simultaneous_duplicates_have_one_session():
 
 
 def test_window_expires_and_different_events_are_independent():
-    client = TestClient(app)
+    client = TestClient(app, headers=auth_headers())
     first = client.post("/api/hooks/trigger", json={"store_id": "shop"}).json()
     other = client.post("/api/hooks/trigger", json={"store_id": "shop", "event": "door"}).json()
     assert first["run_id"] != other["run_id"]

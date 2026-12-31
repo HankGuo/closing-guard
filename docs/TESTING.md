@@ -49,7 +49,7 @@ make serve
 
 # terminal 2: API + web
 make web
-make api          # http://127.0.0.1:8010
+make api          # http://127.0.0.1:8010  (token in CG_API_TOKEN or runs/hub.token)
 
 # terminal 3: tests
 make test

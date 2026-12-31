@@ -28,7 +28,7 @@ stop:
 	scripts/stop_models.sh
 
 api:
-	cd server && ../$(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8010
+	cd server && ../$(PY) -m uvicorn app.main:app --host $${HOST:-127.0.0.1} --port 8010
 
 web:
 	cd web && npm run build
