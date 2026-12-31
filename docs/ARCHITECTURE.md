@@ -134,8 +134,9 @@ only makes the reading `unsure`.
 
 - **Laptop demo**: Mac + emulator/phone; `adb reverse`.
 - **Shop edge box**: Mac mini / small x86 box on the store LAN; phones connect
-  over the LAN. For a LAN (non-localhost) deployment, serve the UI over HTTPS
-  so `getUserMedia` works; use a self-signed cert or a private CA.
+  over the LAN. Start with `HOST=0.0.0.0` only for that demo, keep the Hub token
+  secret, and serve the UI over HTTPS so `getUserMedia` works; use a self-signed
+  cert or a private CA.
 - **Multi-store**: one hub per store, or a private server with per-store DBs.
   Evidence must not leave the store unless the operator opts in.
 

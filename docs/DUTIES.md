@@ -4,7 +4,7 @@
 
 ## 五分钟试用 / Try without model weights
 
-在隔离的测试机上使用 Python 3.11+、IANA 时区数据、Node 22 和 [Hub 所需系统库](HUB-PILOT.md)。已有在用数据库请先备份。下面使用全新的临时目录；默认只允许本机连接。**不要公开到互联网**。
+在隔离的测试机上使用 Python 3.11+、IANA 时区数据、Node 22 和 [Hub 所需系统库](HUB-PILOT.md)。已有在用数据库请先备份。下面使用全新的临时目录；默认只允许本机连接。打开页面后输入 Hub 令牌（`CG_API_TOKEN` 或 `runs/hub.token`）。**不要公开到互联网**。
 
 ```sh
 python3 -m venv .venv
@@ -14,6 +14,7 @@ export CG_RUNS_DIR="$(mktemp -d)"
 export CG_DB_PATH="$CG_RUNS_DIR/pilot.db"
 export CG_ALERT_WEBHOOK_URL=""
 .venv/bin/python -m uvicorn app.main:app --app-dir server --host 127.0.0.1 --port 8010
+# 令牌在启动日志里，或查看 "$CG_RUNS_DIR/hub.token"。浏览器打开后先输入该令牌。
 ```
 
 1. 打开 <http://127.0.0.1:8010/duties>，选 **新增排班**。填「人民路店」「晚班 A」，选择检查表与门店时区。把开始时间设为当前时间的前一分钟，截止设为两分钟后，天数选 2。若刚过零点，首个营业日填开始时间所属日期。核对预览再发布。不会自动创建两张已检查的单据。

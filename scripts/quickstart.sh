@@ -127,7 +127,7 @@ else
     bad "8010 端口被占用但不是本项目的 API"
     exit 1
   fi
-  ( cd server && exec ../.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 ) \
+  ( cd server && exec ../.venv/bin/python -m uvicorn app.main:app --host "${HOST:-127.0.0.1}" --port 8010 ) \
       > runs/logs/api.log 2>&1 &
   echo $! > runs/api.pid
   ok "API 启动中（日志 runs/logs/api.log）"
@@ -138,6 +138,12 @@ echo "  等待 API 就绪..."
 for i in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:8010/api/health >/dev/null 2>&1; then
     printf '\n  \033[32m演示已就绪\033[0m → http://localhost:8010\n'
+    if [ -n "${CG_API_TOKEN:-}" ]; then
+      printf '  Hub API token: 使用环境变量 CG_API_TOKEN\n'
+    elif [ -f runs/hub.token ]; then
+      printf '  Hub API token: %s\n' "$(tr -d '\n' < runs/hub.token)"
+      printf '  浏览器打开后输入该令牌；curl 使用 Authorization: Bearer <token>\n'
+    fi
     printf '  停止：make stop && kill %s\n' "$(cat runs/api.pid 2>/dev/null || echo '')"
     exit 0
   fi

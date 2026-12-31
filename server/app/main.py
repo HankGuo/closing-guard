@@ -6,25 +6,39 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
-from . import agent, config, db, duties, handovers, hooks, jev, llama, ocr, report
+from . import agent, auth, config, db, duties, handovers, hooks, jev, llama, ocr, report
 from .checklists import list_checklists
 from .schemas import ConfirmRequest, SessionCreate, SessionOut
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    auth.announce_startup()
+    yield
+
 
 app = FastAPI(
     title="Closing Guard",
     version=config.VERSION,
     description="Local-first closing-safety agent powered by MiniCPM.",
+    lifespan=lifespan,
 )
 
+# Auth is added first so CORS remains the outer wrapper and can attach headers
+# to 401 responses. Browser cross-origin policy still does not replace auth.
+app.add_middleware(auth.HubAuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -32,6 +46,10 @@ app.add_middleware(
 db.init_db()
 app.include_router(handovers.router)
 app.include_router(duties.router)
+
+
+class TokenLogin(BaseModel):
+    token: str = Field(min_length=1, max_length=256)
 
 
 @app.get("/api/health")
@@ -48,6 +66,26 @@ async def health() -> dict[str, Any]:
             "jev": {"name": config.JEV_MODEL, **jev_health},
         },
     }
+
+
+@app.get("/api/auth/status")
+def auth_status(request: Request) -> dict[str, bool]:
+    return {"required": True, "authenticated": auth.request_is_authenticated(request)}
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: TokenLogin, request: Request, response: Response) -> dict[str, bool]:
+    if not auth.tokens_match(payload.token.strip(), auth.current_token()):
+        raise HTTPException(status_code=401, detail="unauthorized")
+    response.set_cookie(
+        auth.COOKIE_NAME,
+        auth.current_token(),
+        httponly=True,
+        samesite="strict",
+        secure=request.url.scheme == "https",
+        path="/",
+    )
+    return {"ok": True}
 
 
 @app.get("/api/checklists")
@@ -240,4 +278,9 @@ def spa(full_path: str) -> Any:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=False)
+    uvicorn.run(
+        "app.main:app",
+        host=config.hub_bind_host(),
+        port=config.hub_bind_port(),
+        reload=False,
+    )

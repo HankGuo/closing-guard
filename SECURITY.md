@@ -11,10 +11,16 @@ Do not include real customer photos or store credentials in a public issue.
 
 ## Scope
 
-- Local HTTP API (`:8010`) has no authentication; bind it to localhost or a
-  trusted LAN only.
+- The Hub binds to `127.0.0.1` by default. LAN demos must opt in with
+  `HOST=0.0.0.0` (or `CG_HOST`) and still keep the port off the public internet.
+- Hub session, confirmation, report, hook, duty, and handover endpoints require
+  a Bearer token. Set `CG_API_TOKEN`, or let the Hub generate one and persist it
+  to `runs/hub.token`. `/api/health` stays public for process checks.
+- CORS only limits browser cross-origin reads. Direct HTTP clients still need
+  the token; do not treat the localhost CORS allow-list as authentication.
 - The Android WebView loads `http://localhost:8000` through `adb reverse`; do
-  not expose that port to the public internet.
+  not expose that port to the public internet. Enter the Hub token in the UI
+  when the WebView asks for it.
 - Evidence is stored under `runs/`; protect the host disk and back it up.
 - The hash chain detects accidental or simple tampering; it is not a substitute
   for a trusted timestamping service or a hardware root of trust.

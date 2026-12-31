@@ -33,6 +33,11 @@ def launch(tools, client):
         ),
     )
     page.goto(str(client.base_url))
+    token_box = page.get_by_label("访问令牌")
+    if token_box.count():
+        token_box.fill(os.environ.get("CG_API_TOKEN", "closing-guard-test-token"))
+        page.get_by_role("button", name="进入 Hub").click()
+        page.get_by_role("heading", name="输入 Hub 访问令牌").wait_for(state="hidden")
     return browser, page, errors
 
 

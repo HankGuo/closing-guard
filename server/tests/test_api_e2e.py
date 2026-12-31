@@ -9,6 +9,16 @@ ROOT = Path(__file__).resolve().parents[2]
 API = os.getenv("CG_API", "http://127.0.0.1:8010")
 SAMPLES = ROOT / "data" / "samples"
 
+
+def hub_token() -> str:
+    env_token = os.getenv("CG_API_TOKEN", "").strip()
+    if env_token:
+        return env_token
+    token_file = ROOT / "runs" / "hub.token"
+    if token_file.exists():
+        return token_file.read_text(encoding="utf-8").strip()
+    return ""
+
 pytestmark = pytest.mark.e2e
 
 
@@ -25,7 +35,9 @@ def capture(client, sid, checkpoint, image):
 
 
 def test_full_closing_loop():
-    with httpx.Client(timeout=30) as client:
+    token = hub_token()
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    with httpx.Client(timeout=30, headers=headers) as client:
         health = client.get(f"{API}/api/health").json()
         assert health["ok"] is True
 

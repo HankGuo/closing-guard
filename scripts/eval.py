@@ -20,6 +20,16 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 API = os.getenv("CG_API", "http://127.0.0.1:8010")
+
+
+def hub_token() -> str:
+    env_token = os.getenv("CG_API_TOKEN", "").strip()
+    if env_token:
+        return env_token
+    token_file = ROOT / "runs" / "hub.token"
+    if token_file.exists():
+        return token_file.read_text(encoding="utf-8").strip()
+    return ""
 LABELS = ROOT / "data" / "labels.csv"
 SAMPLES = ROOT / "data" / "samples"
 OUT = ROOT / "reports"
@@ -43,7 +53,9 @@ def post_capture(client: httpx.Client, sid: str, checkpoint: str, image: Path) -
 def main() -> None:
     rows = list(csv.DictReader(LABELS.open(encoding="utf-8")))
     results = []
-    with httpx.Client() as client:
+    token = hub_token()
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    with httpx.Client(headers=headers) as client:
         health = client.get(f"{API}/api/health", timeout=10).json()
         print("health:", health.get("ok"), health.get("models", {}).keys())
         for row in rows:

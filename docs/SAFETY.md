@@ -61,8 +61,10 @@ re-shoot when unsure, and produces an evidence ledger.
   faces; if unavoidable, blur them before sharing or exporting.
 - The SQLite DB and images live under `runs/`. Protect the host disk; back up
   only encrypted copies.
-- The local API has no authentication. Bind it to `127.0.0.1` or a trusted LAN;
-  do not expose `:8010` to the internet.
+- The Hub binds to `127.0.0.1` by default and requires a Bearer token for
+  session, confirmation, report, and hook APIs. LAN demos must set
+  `HOST=0.0.0.0` explicitly, keep `CG_API_TOKEN` secret, and must not expose
+  `:8010` to the internet. `/api/health` remains unauthenticated.
 
 ## Evidence integrity
 
